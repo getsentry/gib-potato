@@ -10,8 +10,8 @@
     "license": "MIT",
     "require": {
         "php": "^8.5.13",
-        "laravel/ai": "^1.4.1",
-        "laravel/framework": "^13.44.0",
+        "laravel/ai": "^1.4.2",
+        "laravel/framework": "^13.44.1",
         "laravel/tinker": "^3.2.0",
         "sentry/sentry-laravel": "^4.31.0"
     },
