@@ -9,7 +9,7 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.6.0",
+        "php": "^8.5.13",
         "laravel/ai": "^1.4.2",
         "laravel/framework": "^13.44.1",
         "laravel/tinker": "^3.2.0",
@@ -24,8 +24,8 @@
         "laravel/pint": "^1.32.3",
         "mockery/mockery": "^1.6.15",
         "nunomaduro/collision": "^8.9.6",
-        "pestphp/pest": "^5.3.7",
-        "pestphp/pest-plugin-laravel": "^5.0.1"
+        "pestphp/pest": "^4.7.8",
+        "pestphp/pest-plugin-laravel": "^4.1"
     },
     "autoload": {
         "psr-4": {
