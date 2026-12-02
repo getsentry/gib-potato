@@ -10,10 +10,10 @@ Route::get('/', function () {
     ]);
 });
 
+Route::get('/debug-exception', function () {
+    throw new RuntimeException('Dieter debug exception');
+});
+
 Route::middleware(VerifyServiceToken::class)->group(function () {
     Route::post('/events', [SlackController::class, 'event']);
-
-    Route::get('/debug-exception', function () {
-        throw new RuntimeException('Dieter debug exception');
-    });
 });
