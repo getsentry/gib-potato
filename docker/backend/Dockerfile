@@ -28,7 +28,8 @@ RUN \
     php8.6-mbstring \
     php8.6-pgsql \
     php8.6-xml \
-    php8.6-zip
+    php8.6-zip \
+    php8.6-excimer
 
 RUN \
     apt-get install -y --no-install-recommends \
@@ -45,17 +46,7 @@ RUN \
     make -j"$(nproc)" && \
     make install && \
     echo "extension=sentry.so" > /etc/php/8.6/mods-available/sentry.ini && \
-    # ppa:ondrej/php does not ship php8.6-excimer yet
-    # Excimer 1.2.7 does not build on PHP 8.6, use the commit with the fix
-    git clone https://github.com/wikimedia/mediawiki-php-excimer.git /tmp/excimer && \
-    cd /tmp/excimer && \
-    git checkout 34183f9487bf95cd5b8dab50af737d19de5179f7 && \
-    phpize && \
-    ./configure --enable-excimer && \
-    make -j"$(nproc)" && \
-    make install && \
-    echo "extension=excimer.so" > /etc/php/8.6/mods-available/excimer.ini && \
-    cd / && rm -rf /tmp/sentry-php-tracer /tmp/excimer && \
+    cd / && rm -rf /tmp/sentry-php-tracer && \
     apt-get purge -y php8.6-dev autoconf make gcc g++ && \
     apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/*
@@ -68,7 +59,7 @@ RUN \
     a2enconf php8.6-fpm && \
     a2enmod proxy_fcgi && \
     a2enmod rewrite && \
-    phpenmod excimer && \
+    phpenmod -s fpm excimer && \
     phpenmod sentry && \
     # Enable zend.assertions
     # Development Value: 1
