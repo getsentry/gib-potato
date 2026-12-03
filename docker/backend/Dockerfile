@@ -5,18 +5,20 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN \
     apt-get update && \
     apt-get install -y --no-install-recommends \
-    software-properties-common \
-    gpg-agent
+    ca-certificates \
+    curl
 
 RUN \
-    # https://launchpad.net/~ondrej/+archive/ubuntu/php
+    # https://packages.sury.org/php/README.txt
     # ubuntu:24.04 only ships with PHP 8.3
-    LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php && \
+    curl -fsSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb && \
+    dpkg -i /tmp/debsuryorg-archive-keyring.deb && \
+    rm /tmp/debsuryorg-archive-keyring.deb && \
+    echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ noble main" > /etc/apt/sources.list.d/php.list && \
     apt-get update
 
 RUN \
     apt-get install -y --no-install-recommends \
-    ca-certificates \
     supervisor \
     apache2 \
     php8.6 \
