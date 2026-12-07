@@ -247,6 +247,16 @@ class User extends Entity
     }
 
     /**
+     * @return bool
+     */
+    public function hasGoogleAccount(): bool
+    {
+        $googleAccountsTable = $this->fetchTable('GoogleAccounts');
+
+        return $googleAccountsTable->exists(['user_id' => $this->id]);
+    }
+
+    /**
      * @return \Cake\I18n\DateTime
      */
     public function getStartOfDay(): DateTime

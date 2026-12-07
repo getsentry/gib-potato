@@ -57,6 +57,31 @@ trait FactoryTrait
         );
     }
 
+    public function mockSlackClientGetConversation(): void
+    {
+        $this->mockClientGet(
+            'https://slack.com/api/conversations.info/*',
+            $this->newClientResponse(200, [], json_encode([
+                'ok' => true,
+                'channel' => [
+                    'topic' => [
+                        'value' => '',
+                    ],
+                ],
+            ])),
+        );
+    }
+
+    public function mockSlackClientSetTopic(): void
+    {
+        $this->mockClientPost(
+            'https://slack.com/api/conversations.setTopic',
+            $this->newClientResponse(200, [], json_encode([
+                'ok' => true,
+            ])),
+        );
+    }
+
     public function mockSlackClientPublishView(): void
     {
         $this->mockClientPost(

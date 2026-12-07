@@ -14,6 +14,7 @@ type SlashCommandEvent struct {
 	Channel   string         `json:"channel"`
 	Text      string         `json:"text"`
 	TriggerID string         `json:"trigger_id,omitempty"`
+	ViewID    string         `json:"view_id,omitempty"`
 }
 
 func (e SlashCommandEvent) isValid() bool {

@@ -36,6 +36,9 @@ services:
             - HUB_CHANNEL_YYZ
             - HUB_CHANNEL_VIE
             - HUB_CHANNEL_AMS
+            - GOOGLE_CLIENT_ID
+            - GOOGLE_CLIENT_SECRET
+            - GOOGLE_REDIRECT_URI
         depends_on:
             - db
             - potal
@@ -52,6 +55,7 @@ services:
         build:
             context: .
             dockerfile: ./docker/potal/Dockerfile
+            target: potal-local
         environment:
             - ENVIRONMENT
             - RELEASE
@@ -64,6 +68,9 @@ services:
             - DIETER_TOKEN
         ports:
             - 3000:3000
+        volumes:
+            - ./potal:/src:consistent
+            - go:/go/pkg/mod
         networks:
             gib-potato:
                 aliases:
@@ -104,6 +111,7 @@ services:
 
 volumes:
     db:
+    go:
 
 networks:
     gib-potato:

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Event;
 
+use App\Service\TriageService;
 use App\Service\UserService;
 
 class ViewSubmissionEvent extends AbstractEvent
@@ -11,7 +12,7 @@ class ViewSubmissionEvent extends AbstractEvent
     protected readonly string $callbackId;
     protected readonly string $privateMetadata;
     /**
-     * @var array<string, string>
+     * @var array<string, string|array>
      */
     protected readonly array $values;
 
@@ -38,6 +39,14 @@ class ViewSubmissionEvent extends AbstractEvent
     {
         if ($this->callbackId === 'birthday_setup') {
             $this->saveBirthday();
+        }
+
+        if ($this->callbackId === 'triage_setup') {
+            $this->saveTriageRotation();
+        }
+
+        if ($this->callbackId === 'triage_edit') {
+            $this->updateTriageRotation();
         }
     }
 
@@ -95,6 +104,34 @@ class ViewSubmissionEvent extends AbstractEvent
         $this->slackClient->postMessage(
             channel: $user->slack_user_id,
             text: $message,
+        );
+    }
+
+    /**
+     * @return void
+     */
+    protected function saveTriageRotation(): void
+    {
+        $triageService = new TriageService();
+        $triageService->createRotation(
+            slackChannelId: $this->privateMetadata,
+            slackUserId: $this->user,
+            memberSlackUserIds: $this->values['members.members'] ?? [],
+            timeZone: $this->values['time_zone.time_zone'] ?? '',
+        );
+    }
+
+    /**
+     * @return void
+     */
+    protected function updateTriageRotation(): void
+    {
+        $triageService = new TriageService();
+        $triageService->updateRotation(
+            slackChannelId: $this->privateMetadata,
+            slackUserId: $this->user,
+            memberSlackUserIds: $this->values['members.members'] ?? [],
+            timeZone: $this->values['time_zone.time_zone'] ?? '',
         );
     }
 }
