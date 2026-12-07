@@ -13,17 +13,17 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Users
  * @method \App\Model\Entity\GoogleAccount newEmptyEntity()
  * @method \App\Model\Entity\GoogleAccount newEntity(array $data, array $options = [])
- * @method \App\Model\Entity\GoogleAccount[] newEntities(array $data, array $options = [])
- * @method \App\Model\Entity\GoogleAccount get($primaryKey, $options = [])
- * @method \App\Model\Entity\GoogleAccount findOrCreate($search, ?callable $callback = null, $options = [])
+ * @method array<\App\Model\Entity\GoogleAccount> newEntities(array $data, array $options = [])
+ * @method \App\Model\Entity\GoogleAccount get(mixed $primaryKey, array|string $finder = 'all', \Psr\SimpleCache\CacheInterface|string|null $cache = null, \Closure|string|null $cacheKey = null, mixed ...$args)
+ * @method \App\Model\Entity\GoogleAccount findOrCreate($search, ?callable $callback = null, array $options = [])
  * @method \App\Model\Entity\GoogleAccount patchEntity(\Cake\Datasource\EntityInterface $entity, array $data, array $options = [])
- * @method \App\Model\Entity\GoogleAccount[] patchEntities(iterable $entities, array $data, array $options = [])
- * @method \App\Model\Entity\GoogleAccount|false save(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\GoogleAccount saveOrFail(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\GoogleAccount[]|\Cake\Datasource\ResultSetInterface|false saveMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\GoogleAccount[]|\Cake\Datasource\ResultSetInterface saveManyOrFail(iterable $entities, $options = [])
- * @method \App\Model\Entity\GoogleAccount[]|\Cake\Datasource\ResultSetInterface|false deleteMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\GoogleAccount[]|\Cake\Datasource\ResultSetInterface deleteManyOrFail(iterable $entities, $options = [])
+ * @method array<\App\Model\Entity\GoogleAccount> patchEntities(iterable $entities, array $data, array $options = [])
+ * @method \App\Model\Entity\GoogleAccount|false save(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method \App\Model\Entity\GoogleAccount saveOrFail(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method iterable<\App\Model\Entity\GoogleAccount>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\GoogleAccount>|false saveMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\GoogleAccount>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\GoogleAccount> saveManyOrFail(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\GoogleAccount>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\GoogleAccount>|false deleteMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\GoogleAccount>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\GoogleAccount> deleteManyOrFail(iterable $entities, array $options = [])
  * @mixin \Cake\ORM\Behavior\TimestampBehavior
  */
 class GoogleAccountsTable extends Table
@@ -31,7 +31,7 @@ class GoogleAccountsTable extends Table
     /**
      * Initialize method
      *
-     * @param array $config The configuration for the Table.
+     * @param array<string, mixed> $config The configuration for the Table.
      * @return void
      */
     public function initialize(array $config): void

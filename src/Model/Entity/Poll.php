@@ -17,6 +17,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
  *
+ * @property \App\Model\Entity\User $user
  * @property \App\Model\Entity\PollOption[] $poll_options
  */
 class Poll extends Entity

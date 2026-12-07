@@ -15,6 +15,8 @@ use Cake\ORM\Entity;
  * @property string $operator
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
+ *
+ * @property \App\Model\Entity\User[] $users
  */
 class Progression extends Entity
 {

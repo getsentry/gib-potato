@@ -15,17 +15,17 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\TriageAssignmentsTable&\Cake\ORM\Association\HasMany $TriageAssignments
  * @method \App\Model\Entity\TriageRotation newEmptyEntity()
  * @method \App\Model\Entity\TriageRotation newEntity(array $data, array $options = [])
- * @method \App\Model\Entity\TriageRotation[] newEntities(array $data, array $options = [])
- * @method \App\Model\Entity\TriageRotation get($primaryKey, $options = [])
- * @method \App\Model\Entity\TriageRotation findOrCreate($search, ?callable $callback = null, $options = [])
+ * @method array<\App\Model\Entity\TriageRotation> newEntities(array $data, array $options = [])
+ * @method \App\Model\Entity\TriageRotation get(mixed $primaryKey, array|string $finder = 'all', \Psr\SimpleCache\CacheInterface|string|null $cache = null, \Closure|string|null $cacheKey = null, mixed ...$args)
+ * @method \App\Model\Entity\TriageRotation findOrCreate($search, ?callable $callback = null, array $options = [])
  * @method \App\Model\Entity\TriageRotation patchEntity(\Cake\Datasource\EntityInterface $entity, array $data, array $options = [])
- * @method \App\Model\Entity\TriageRotation[] patchEntities(iterable $entities, array $data, array $options = [])
- * @method \App\Model\Entity\TriageRotation|false save(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\TriageRotation saveOrFail(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\TriageRotation[]|\Cake\Datasource\ResultSetInterface|false saveMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\TriageRotation[]|\Cake\Datasource\ResultSetInterface saveManyOrFail(iterable $entities, $options = [])
- * @method \App\Model\Entity\TriageRotation[]|\Cake\Datasource\ResultSetInterface|false deleteMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\TriageRotation[]|\Cake\Datasource\ResultSetInterface deleteManyOrFail(iterable $entities, $options = [])
+ * @method array<\App\Model\Entity\TriageRotation> patchEntities(iterable $entities, array $data, array $options = [])
+ * @method \App\Model\Entity\TriageRotation|false save(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method \App\Model\Entity\TriageRotation saveOrFail(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method iterable<\App\Model\Entity\TriageRotation>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\TriageRotation>|false saveMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\TriageRotation>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\TriageRotation> saveManyOrFail(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\TriageRotation>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\TriageRotation>|false deleteMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\TriageRotation>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\TriageRotation> deleteManyOrFail(iterable $entities, array $options = [])
  * @mixin \Cake\ORM\Behavior\TimestampBehavior
  */
 class TriageRotationsTable extends Table
@@ -33,7 +33,7 @@ class TriageRotationsTable extends Table
     /**
      * Initialize method
      *
-     * @param array $config The configuration for the Table.
+     * @param array<string, mixed> $config The configuration for the Table.
      * @return void
      */
     public function initialize(array $config): void
