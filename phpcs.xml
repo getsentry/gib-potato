@@ -1,6 +1,9 @@
 <?xml version="1.0"?>
 <ruleset name="App">
     <rule ref="CakePHP"/>
+    <rule ref="SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint">
+        <exclude-pattern>*/src/Controller/*</exclude-pattern>
+    </rule>
 
     <file>config/</file>
     <file>src/</file>
