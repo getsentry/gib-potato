@@ -111,6 +111,35 @@ class SlackClient
     }
 
     /**
+     * @param string $channel The channel to send the message to.
+     * @param string $user The user to send the message to.
+     * @param string $blocks The blocks of the message to send.
+     * @return void
+     * @see https://api.slack.com/methods/chat.postEphemeral
+     */
+    public function postEphemeralBlocks(string $channel, string $user, string $blocks): void
+    {
+        $response = $this->client->post('chat.postEphemeral', [
+            'channel' => $channel,
+            'user' => $user,
+            'blocks' => $blocks,
+        ]);
+
+        if ($response->isSuccess()) {
+            $json = $response->getJson();
+
+            if ($json['ok'] === false) {
+                logger()->warn('Slack API error: https://api.slack.com/methods/chat.postEphemeral', attributes: [
+                    'channel' => $channel,
+                    'user' => $user,
+                    'blocks' => $blocks,
+                    'slack_response' => $json,
+                ]);
+            }
+        }
+    }
+
+    /**
      * @param string $user The user to publish the view for.
      * @param array $view The view to publish.
      * @return void
@@ -163,6 +192,58 @@ class SlackClient
     }
 
     /**
+     * @param string $viewId The ID of the view to update.
+     * @param array $view The new view.
+     * @return void
+     * @see https://api.slack.com/methods/views.update
+     */
+    public function updateView(string $viewId, array $view): void
+    {
+        $response = $this->client->post('views.update', [
+            'view_id' => $viewId,
+            'view' => json_encode($view),
+        ]);
+
+        if ($response->isSuccess()) {
+            $json = $response->getJson();
+
+            if ($json['ok'] === false) {
+                logger()->warn('Slack API error: https://api.slack.com/methods/views.update', attributes: [
+                    'view_id' => $viewId,
+                    'view' => $view,
+                    'slack_response' => $json,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @param string $channel The channel to set the topic for.
+     * @param string $topic The new topic.
+     * @return void
+     * @see https://api.slack.com/methods/conversations.setTopic
+     */
+    public function setTopic(string $channel, string $topic): void
+    {
+        $response = $this->client->post('conversations.setTopic', [
+            'channel' => $channel,
+            'topic' => $topic,
+        ]);
+
+        if ($response->isSuccess()) {
+            $json = $response->getJson();
+
+            if ($json['ok'] === false) {
+                logger()->warn('Slack API error: https://api.slack.com/methods/conversations.setTopic', attributes: [
+                    'channel' => $channel,
+                    'topic' => $topic,
+                    'slack_response' => $json,
+                ]);
+            }
+        }
+    }
+
+    /**
      * @param string $user The Slack user ID.
      * @return array
      * @see https://api.slack.com/methods/users.info
@@ -181,6 +262,33 @@ class SlackClient
             } else {
                 logger()->warn('Slack API error: https://api.slack.com/methods/users.info', attributes: [
                     'user' => $user,
+                    'slack_response' => $json,
+                ]);
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param string $channel The Slack channel ID.
+     * @return array
+     * @see https://api.slack.com/methods/conversations.info
+     */
+    public function getConversation(string $channel): array
+    {
+        $response = $this->client->get('conversations.info', [
+            'channel' => $channel,
+        ]);
+
+        if ($response->isSuccess()) {
+            $json = $response->getJson();
+
+            if ($json['ok'] === true) {
+                return $json['channel'];
+            } else {
+                logger()->warn('Slack API error: https://api.slack.com/methods/conversations.info', attributes: [
+                    'channel' => $channel,
                     'slack_response' => $json,
                 ]);
             }

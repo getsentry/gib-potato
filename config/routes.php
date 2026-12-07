@@ -64,6 +64,8 @@ return static function (RouteBuilder $routes): void {
 
         $builder->connect('/terms', ['controller' => 'Terms', 'action' => 'index']);
 
+        $builder->get('/google/callback', ['controller' => 'Google', 'action' => 'callback']);
+
         $builder->scope('/api', function (RouteBuilder $builder): void {
             $builder->get('/leaderboard', ['prefix' => 'Api', 'controller' => 'LeaderBoard', 'action' => 'get']);
 

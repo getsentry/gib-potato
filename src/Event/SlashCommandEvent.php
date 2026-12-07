@@ -5,6 +5,7 @@ namespace App\Event;
 
 use App\Model\Entity\Poll;
 use App\Service\PollService;
+use App\Service\TriageService;
 use App\Service\UserService;
 
 class SlashCommandEvent extends AbstractEvent
@@ -13,6 +14,7 @@ class SlashCommandEvent extends AbstractEvent
     protected string $command;
     protected string $channel;
     protected string $text;
+    protected string $viewId;
 
     /**
      * Constructor
@@ -28,12 +30,27 @@ class SlashCommandEvent extends AbstractEvent
         $this->command = $event['command'];
         $this->channel = $event['channel'];
         $this->text = $event['text'];
+        $this->viewId = $event['view_id'] ?? '';
     }
 
     /**
      * @inheritDoc
      */
     public function process(): void
+    {
+        if ($this->command === '/gibopinion') {
+            $this->createPoll();
+        }
+
+        if ($this->command === '/gibtriage') {
+            $this->triage();
+        }
+    }
+
+    /**
+     * @return void
+     */
+    protected function createPoll(): void
     {
         $userService = new UserService();
         $pollService = new PollService();
@@ -126,5 +143,49 @@ class SlashCommandEvent extends AbstractEvent
             ->firstOrFail();
 
         $pollService->createPoll($poll, $this->channel);
+    }
+
+    /**
+     * @return void
+     */
+    protected function triage(): void
+    {
+        $triageService = new TriageService();
+
+        match (explode(' ', $this->text)[0]) {
+            '', 'help' => $this->sendTriageHelp(),
+            'status' => $triageService->sendStatus($this->channel, $this->user),
+            'edit' => $triageService->openEditModal($this->channel, $this->user, $this->viewId),
+            'assign' => $triageService->assign($this->channel, $this->user, $this->text),
+            'remove' => $triageService->removeRotation($this->channel, $this->user),
+            default => $this->slackClient->postEphemeral(
+                channel: $this->channel,
+                user: $this->user,
+                text: 'Unknown command: `/gibtriage ' . $this->text . '`. Try `/gibtriage help`.',
+            ),
+        };
+    }
+
+    /**
+     * @return void
+     */
+    protected function sendTriageHelp(): void
+    {
+        $message = 'Usage: `/gibtriage <command>`' . PHP_EOL;
+        $message .= PHP_EOL;
+        $message .= 'Available commands:' . PHP_EOL;
+        $message .= '`help` - Show this help' . PHP_EOL;
+        $message .= '`add` - Add a triage rotation to this channel' . PHP_EOL;
+        $message .= '`status` - Show who\'s on triage and who\'s in the rotation' . PHP_EOL;
+        $message .= '`edit` - Change the members and time zone' . PHP_EOL;
+        $message .= '`assign` - Pick someone else for this week' . PHP_EOL;
+        $message .= '`assign @someone` - Put someone on triage this week' . PHP_EOL;
+        $message .= '`remove` - Remove the triage rotation';
+
+        $this->slackClient->postEphemeral(
+            channel: $this->channel,
+            user: $this->user,
+            text: $message,
+        );
     }
 }

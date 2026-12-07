@@ -8,14 +8,17 @@ use App\Model\Table\PollOptionsTable;
 use App\Model\Table\PollResponsesTable;
 use App\Model\Table\PollsTable;
 use App\Service\PollService;
+use App\Service\TriageService;
 use App\Service\UserService;
 
 class InteractionsCallbackEvent extends AbstractEvent
 {
     protected string $user;
+    protected string $channel;
     protected string $actionId;
     protected string $responseUrl;
     protected string $triggerId;
+    protected string $viewId;
     protected ?string $value;
     protected ?string $selectOptionValue;
 
@@ -37,9 +40,11 @@ class InteractionsCallbackEvent extends AbstractEvent
 
         $this->type = self::TYPE_INTERACTIONS_CALLBACK;
         $this->user = $event['user'];
+        $this->channel = $event['channel'] ?? '';
         $this->actionId = $event['action_id'];
         $this->responseUrl = $event['response_url'];
         $this->triggerId = $event['trigger_id'];
+        $this->viewId = $event['view_id'] ?? '';
 
         $this->value = $event['value'] ?? null;
         $this->selectOptionValue = $event['select_option_value'] ?? null;
@@ -77,6 +82,34 @@ class InteractionsCallbackEvent extends AbstractEvent
 
         if ($this->selectOptionValue === 'poll-delete') {
             $this->delete();
+
+            return;
+        }
+
+        if ($this->actionId === 'triage-assign-now') {
+            $triageService = new TriageService();
+            $triageService->assignNow($this->channel, $this->user, $this->responseUrl);
+
+            return;
+        }
+
+        if ($this->actionId === 'triage-edit') {
+            $triageService = new TriageService();
+            $triageService->openEditModal($this->channel, $this->user, $this->viewId);
+
+            return;
+        }
+
+        if ($this->actionId === 'triage-assign') {
+            $triageService = new TriageService();
+            $triageService->assign($this->channel, $this->user, '');
+
+            return;
+        }
+
+        if ($this->actionId === 'triage-remove') {
+            $triageService = new TriageService();
+            $triageService->removeRotation($this->channel, $this->user, $this->responseUrl);
 
             return;
         }
