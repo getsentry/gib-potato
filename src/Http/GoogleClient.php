@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App\Http;
 
 use Cake\Chronos\Chronos;
+use Lcobucci\JWT\Encoding\JoseEncoder;
+use Lcobucci\JWT\Token\Parser;
 use function Cake\Core\env;
 use function Sentry\logger;
 
@@ -12,8 +14,8 @@ class GoogleClient
     protected const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
     protected const TOKEN_URL = 'https://oauth2.googleapis.com/token';
     protected const EVENTS_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
-
-    public const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';
+    protected const SCOPES = 'openid https://www.googleapis.com/auth/userinfo.email '
+        . 'https://www.googleapis.com/auth/calendar.events.readonly';
 
     protected Client $client;
 
@@ -37,7 +39,7 @@ class GoogleClient
             'client_id' => env('GOOGLE_CLIENT_ID'),
             'redirect_uri' => env('GOOGLE_REDIRECT_URI'),
             'response_type' => 'code',
-            'scope' => self::CALENDAR_SCOPE,
+            'scope' => self::SCOPES,
             'access_type' => 'offline',
             'prompt' => 'consent',
             'state' => $state,
@@ -47,8 +49,9 @@ class GoogleClient
 
     /**
      * @param string $code The authorization code.
-     * @return array
+     * @return array The token, with the email of the Google account and whether all scopes were granted.
      * @see https://developers.google.com/identity/protocols/oauth2/web-server#exchange-authorization-code
+     * @see https://developers.google.com/identity/openid-connect/openid-connect#obtainuserinfo
      */
     public function exchangeCode(string $code): array
     {
@@ -61,7 +64,15 @@ class GoogleClient
         ]);
 
         if ($response->isSuccess()) {
-            return $response->getJson();
+            $token = $response->getJson();
+
+            $parser = new Parser(new JoseEncoder());
+            /** @var \Lcobucci\JWT\Token\Plain $jwt */
+            $jwt = $parser->parse($token['id_token']);
+            $token['email'] = $jwt->claims()->get('email');
+            $token['scopes_granted'] = array_diff(explode(' ', self::SCOPES), explode(' ', $token['scope'])) === [];
+
+            return $token;
         }
 
         logger()->warn(

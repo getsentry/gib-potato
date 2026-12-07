@@ -62,8 +62,11 @@ class GoogleCalendarService
             if (!isset($token['refresh_token'])) {
                 throw new RuntimeException('Google did not return a refresh token');
             }
-            if (!in_array(GoogleClient::CALENDAR_SCOPE, explode(' ', $token['scope']), true)) {
-                throw new RuntimeException('Google Calendar scope was not granted, got: ' . $token['scope']);
+            if (!$token['scopes_granted']) {
+                throw new RuntimeException('Google Calendar access was not granted');
+            }
+            if ($token['email'] !== $user->slack_email) {
+                throw new RuntimeException('Google account does not match the Slack user');
             }
 
             $googleAccount = $this->GoogleAccounts->findOrCreate(
