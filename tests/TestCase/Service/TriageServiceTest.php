@@ -192,7 +192,10 @@ class TriageServiceTest extends TestCase
         $this->mockClientGet(
             'https://www.googleapis.com/calendar/v3/calendars/primary/events/*',
             $this->newClientResponse(200, [], json_encode(['items' => [
-                ['start' => ['date' => '2027-01-01'], 'end' => ['date' => '2028-01-03']],
+                [
+                    'start' => ['dateTime' => '2027-01-01T00:00:00+01:00'],
+                    'end' => ['dateTime' => '2028-01-03T00:00:00+01:00'],
+                ],
             ]])),
             ['match' => $isOutOfOffice],
         );

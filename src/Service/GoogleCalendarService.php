@@ -121,14 +121,14 @@ class GoogleCalendarService
             return null;
         }
 
-        // Only a full day out of office between Monday and Friday counts, all-day events use date instead of dateTime
+        // Only a full day out of office between Monday and Friday counts
         foreach ($events as $event) {
-            $eventStart = new Chronos($event['start']['dateTime'] ?? $event['start']['date'], $start->getTimezone());
+            $eventStart = new Chronos($event['start']['dateTime']);
             if ($eventStart->lessThan($start)) {
                 $eventStart = $start;
             }
 
-            $eventEnd = new Chronos($event['end']['dateTime'] ?? $event['end']['date'], $start->getTimezone());
+            $eventEnd = new Chronos($event['end']['dateTime']);
             if ($eventEnd->greaterThan($end)) {
                 $eventEnd = $end;
             }
