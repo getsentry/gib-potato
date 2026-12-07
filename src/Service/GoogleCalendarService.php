@@ -115,15 +115,24 @@ class GoogleCalendarService
         }
 
         $start = new Chronos($weekStart->toDateString(), $user->slack_time_zone);
-        $events = $this->googleClient->getOutOfOfficeEvents($token['access_token'], $start, $start->addDays(5));
+        $end = $start->addDays(5);
+        $events = $this->googleClient->getOutOfOfficeEvents($token['access_token'], $start, $end);
         if ($events === null) {
             return null;
         }
 
-        // Only full days out of office count, all-day events use date instead of dateTime
+        // Only a full day out of office between Monday and Friday counts, all-day events use date instead of dateTime
         foreach ($events as $event) {
-            $eventStart = new Chronos($event['start']['dateTime'] ?? $event['start']['date']);
-            $eventEnd = new Chronos($event['end']['dateTime'] ?? $event['end']['date']);
+            $eventStart = new Chronos($event['start']['dateTime'] ?? $event['start']['date'], $start->getTimezone());
+            if ($eventStart->lessThan($start)) {
+                $eventStart = $start;
+            }
+
+            $eventEnd = new Chronos($event['end']['dateTime'] ?? $event['end']['date'], $start->getTimezone());
+            if ($eventEnd->greaterThan($end)) {
+                $eventEnd = $end;
+            }
+
             if ($eventStart->diffInHours($eventEnd) >= 24) {
                 return true;
             }
