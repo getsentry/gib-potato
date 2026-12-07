@@ -58,6 +58,7 @@ class UserService
             'slack_email' => $slackUser['profile']['email'] ?? null,
             'slack_picture' => $slackUser['profile']['image_72'],
             'slack_is_bot' => $slackUser['is_bot'] ?? false,
+            'slack_time_zone' => $slackUser['tz'] ?? null,
         ], [
             'accessibleFields' => [
                 'status' => true,
@@ -67,6 +68,7 @@ class UserService
                 'slack_email' => true,
                 'slack_picture' => true,
                 'slack_is_bot' => true,
+                'slack_time_zone' => true,
             ],
         ]);
 
