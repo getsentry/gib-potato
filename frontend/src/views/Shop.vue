@@ -164,7 +164,7 @@
 
                                     <textarea
                                         v-model="message"
-                                        class="block w-full rounded-md text-sm p-2 text-zinc-900 border border-zinc-300 ring-offset-zinc-50 dark:ring-offset-zinc-900 focus:border-indigo-500 focus:ring-indigo-500"
+                                        class="block w-full rounded-md text-sm p-2 bg-zinc-100 text-zinc-900 border border-zinc-300 ring-offset-zinc-50 dark:ring-offset-zinc-900 focus:border-indigo-500 focus:ring-indigo-500"
                                         rows="2"
                                         placeholder="Write a nice little message..."
                                     />
