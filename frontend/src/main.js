@@ -77,7 +77,7 @@ import './assets/main.css';
         store.dispatch('getUser'),
         store.dispatch('getUsers'),
         store.dispatch('getProducts'),
-        store.dispatch('getCollection'),
+        store.dispatch('getPurchases'),
     ]);
 
     app.use(router).use(store);

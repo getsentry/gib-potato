@@ -300,7 +300,7 @@ export default {
 
                 await this.$store.dispatch('getUser');
                 await this.$store.dispatch('getProducts');
-                await this.$store.dispatch('getCollection');
+                await this.$store.dispatch('getPurchases');
             } catch (error) {
                 console.log(error);
                 this.modalError = error.response.data.error;

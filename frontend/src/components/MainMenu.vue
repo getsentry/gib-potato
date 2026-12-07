@@ -23,13 +23,13 @@
                                 Shop
                             </RouterLink>
                             <RouterLink
-                                to="/collection"
+                                to="/purchases"
                                 class="rounded-md px-3 py-2 text-sm font-medium text-zinc-900"
                                 :class="{
-                                    'bg-zinc-900! text-zinc-50!': $route.path === '/collection',
+                                    'bg-zinc-900! text-zinc-50!': $route.path === '/purchases',
                                 }"
                             >
-                                Collection
+                                Purchases
                             </RouterLink>
                         </div>
                     </div>
@@ -116,11 +116,11 @@
                     Shop
                 </RouterLink>
                 <RouterLink
-                    to="/collection"
+                    to="/purchases"
                     class="block rounded-md px-3 py-2 text-base font-medium text-zinc-900"
-                    :class="{ 'bg-zinc-900! text-zinc-50!': $route.path === '/collection' }"
+                    :class="{ 'bg-zinc-900! text-zinc-50!': $route.path === '/purchases' }"
                 >
-                    Collection
+                    Purchases
                 </RouterLink>
             </div>
             <div class="border-t border-zinc-900 pt-4 pb-3">
