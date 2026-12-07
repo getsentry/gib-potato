@@ -58,6 +58,8 @@ nbproject/*
 .vscode
 # Panic Nova
 .nova/*
+# Zed
+.zed
 # Sass preprocessor
 .sass-cache/
 # node
@@ -66,8 +68,8 @@ nbproject/*
 /node_modules/*
 .yarn/
 yarn-error.log
-# mprocs
-mprocs.yaml
+# dekit
+dekit.yaml
 # phpactor
 .phpactor.json
 # harnesses
