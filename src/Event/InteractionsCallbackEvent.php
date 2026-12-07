@@ -24,6 +24,7 @@ class InteractionsCallbackEvent extends AbstractEvent
 
     protected UserService $userService;
     protected PollService $pollService;
+    protected TriageService $triageService;
 
     protected PollsTable $pollsTable;
     protected PollOptionsTable $pollOptionsTable;
@@ -51,6 +52,7 @@ class InteractionsCallbackEvent extends AbstractEvent
 
         $this->userService = new UserService();
         $this->pollService = new PollService();
+        $this->triageService = new TriageService();
 
         $this->pollsTable = $this->fetchTable('Polls');
         $this->pollOptionsTable = $this->fetchTable('PollOptions');
@@ -87,29 +89,25 @@ class InteractionsCallbackEvent extends AbstractEvent
         }
 
         if ($this->actionId === 'triage-assign-now') {
-            $triageService = new TriageService();
-            $triageService->assignNow($this->channel, $this->user, $this->responseUrl);
+            $this->triageService->assignNow($this->channel, $this->user, $this->responseUrl);
 
             return;
         }
 
         if ($this->actionId === 'triage-edit') {
-            $triageService = new TriageService();
-            $triageService->openEditModal($this->channel, $this->user, $this->viewId);
+            $this->triageService->openEditModal($this->channel, $this->user, $this->viewId);
 
             return;
         }
 
         if ($this->actionId === 'triage-assign') {
-            $triageService = new TriageService();
-            $triageService->assign($this->channel, $this->user, '');
+            $this->triageService->reassign($this->channel, $this->user, $this->responseUrl);
 
             return;
         }
 
         if ($this->actionId === 'triage-remove') {
-            $triageService = new TriageService();
-            $triageService->removeRotation($this->channel, $this->user, $this->responseUrl);
+            $this->triageService->removeRotation($this->channel, $this->user, $this->responseUrl);
 
             return;
         }

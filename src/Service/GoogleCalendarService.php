@@ -117,7 +117,16 @@ class GoogleCalendarService
             return null;
         }
 
-        return $events !== [];
+        // Only full days out of office count, all-day events use date instead of dateTime
+        foreach ($events as $event) {
+            $eventStart = new Chronos($event['start']['dateTime'] ?? $event['start']['date']);
+            $eventEnd = new Chronos($event['end']['dateTime'] ?? $event['end']['date']);
+            if ($eventStart->diffInHours($eventEnd) >= 24) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

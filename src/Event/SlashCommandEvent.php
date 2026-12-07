@@ -156,7 +156,7 @@ class SlashCommandEvent extends AbstractEvent
             '', 'help' => $this->sendTriageHelp(),
             'status' => $triageService->sendStatus($this->channel, $this->user),
             'edit' => $triageService->openEditModal($this->channel, $this->user, $this->viewId),
-            'assign' => $triageService->assign($this->channel, $this->user, $this->text),
+            'assign' => $this->assignTriage($triageService),
             'remove' => $triageService->removeRotation($this->channel, $this->user),
             default => $this->slackClient->postEphemeral(
                 channel: $this->channel,
@@ -164,6 +164,31 @@ class SlashCommandEvent extends AbstractEvent
                 text: 'Unknown command: `/gibtriage ' . $this->text . '`. Try `/gibtriage help`.',
             ),
         };
+    }
+
+    /**
+     * @param \App\Service\TriageService $triageService The triage service.
+     * @return void
+     */
+    protected function assignTriage(TriageService $triageService): void
+    {
+        if ($this->text === 'assign') {
+            $triageService->reassign($this->channel, $this->user);
+
+            return;
+        }
+
+        if (!preg_match('/^assign <@(\w+)/', $this->text, $matches)) {
+            $this->slackClient->postEphemeral(
+                channel: $this->channel,
+                user: $this->user,
+                text: 'Mention someone to assign, for example `/gibtriage assign @someone`.',
+            );
+
+            return;
+        }
+
+        $triageService->assignUser($this->channel, $this->user, $matches[1]);
     }
 
     /**

@@ -8,7 +8,6 @@ use Cake\Chronos\Chronos;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
-use Cake\I18n\Date;
 use Sentry\MonitorConfig;
 use Sentry\MonitorSchedule;
 use Sentry\SentrySdk;
@@ -26,8 +25,6 @@ use function Sentry\withMonitor;
  */
 class TriageCommand extends Command
 {
-    private const int TARGET_HOUR = 9;
-
     /**
      * @param \Cake\Console\Arguments $args The command arguments.
      * @param \Cake\Console\ConsoleIo $io The console io
@@ -86,7 +83,7 @@ class TriageCommand extends Command
 
         foreach ($rotations as $rotation) {
             $localNow = new Chronos(timezone: $rotation->time_zone);
-            if (!$localNow->isMonday() || $localNow->hour !== self::TARGET_HOUR) {
+            if (!$localNow->isMonday() || $localNow->hour !== TriageService::TARGET_HOUR) {
                 continue;
             }
 
@@ -98,7 +95,7 @@ class TriageCommand extends Command
             SentrySdk::getCurrentHub()->setSpan($span);
 
             try {
-                $error = $triageService->assignWeek($rotation, new Date($localNow->startOfWeek()));
+                $error = $triageService->assignWeek($rotation, $triageService->getCurrentWeekStart($rotation));
                 if ($error !== null) {
                     $triageService->notifyCreator($rotation, $error);
                 }

@@ -23,6 +23,8 @@ class TriageService
 {
     use LocatorAwareTrait;
 
+    public const TARGET_HOUR = 9;
+
     protected const WINDOW_WEEKS = 52;
     protected const TOPIC_PATTERN = '/^On triage: <@\w+>( \| )?/';
     protected const TIME_ZONES = [
@@ -87,7 +89,7 @@ class TriageService
 
         $message = 'The triage rotation for <#' . $slackChannelId . '> has been created. '
             . 'The first person will be assigned on ' . $this->getFirstMonday($timeZone)->format('l, M j') . ' '
-            . 'at 9:00, then every Monday at 9:00 (' . $timeZone . ').';
+            . 'at ' . self::TARGET_HOUR . ':00, then every Monday at ' . self::TARGET_HOUR . ':00 (' . $timeZone . ').';
         if ($linkSent) {
             $message .= ' All members have been notified to connect their Google Calendar.';
         }
@@ -214,11 +216,7 @@ class TriageService
         $this->slackClient->postEphemeralBlocks(
             channel: $slackChannelId,
             user: $slackUserId,
-            blocks: json_encode($this->getMessageBlocks($this->getStatusMessage($rotation), [
-                $this->getButton('triage-edit', 'Edit'),
-                $this->getButton('triage-assign', 'Assign someone else'),
-                $this->getRemoveButton(),
-            ])),
+            blocks: json_encode($this->getStatusBlocks($rotation)),
         );
     }
 
@@ -245,10 +243,10 @@ class TriageService
     /**
      * @param string $slackChannelId The channel.
      * @param string $slackUserId The user who ran the command.
-     * @param string $text The command text, with an optional mention of who to assign.
+     * @param string|null $responseUrl The response URL of the status message to update.
      * @return void
      */
-    public function assign(string $slackChannelId, string $slackUserId, string $text): void
+    public function reassign(string $slackChannelId, string $slackUserId, ?string $responseUrl = null): void
     {
         $rotation = $this->getRotation($slackChannelId);
 
@@ -263,22 +261,49 @@ class TriageService
             return;
         }
 
-        if (!preg_match('/<@(\w+)/', $text, $matches)) {
-            $error = $this->assignWeek($rotation, $this->getCurrentWeekStart($rotation), true);
-            if ($error !== null) {
-                $this->slackClient->postEphemeral(
-                    channel: $slackChannelId,
-                    user: $slackUserId,
-                    text: $error,
-                );
-            }
+        $error = $this->assignWeek($rotation, $this->getCurrentWeekStart($rotation), true);
+        if ($error !== null) {
+            $this->slackClient->postEphemeral(
+                channel: $slackChannelId,
+                user: $slackUserId,
+                text: $error,
+            );
+
+            return;
+        }
+
+        if ($responseUrl !== null) {
+            $this->replaceOriginal($responseUrl, [
+                'replace_original' => true,
+                'blocks' => $this->getStatusBlocks($rotation),
+            ]);
+        }
+    }
+
+    /**
+     * @param string $slackChannelId The channel.
+     * @param string $slackUserId The user who ran the command.
+     * @param string $assigneeSlackUserId The member to put on triage.
+     * @return void
+     */
+    public function assignUser(string $slackChannelId, string $slackUserId, string $assigneeSlackUserId): void
+    {
+        $rotation = $this->getRotation($slackChannelId);
+
+        $error = $this->getPermissionError($rotation, $slackUserId);
+        if ($error !== null) {
+            $this->slackClient->postEphemeral(
+                channel: $slackChannelId,
+                user: $slackUserId,
+                text: $error,
+            );
 
             return;
         }
 
         $user = null;
         foreach ($this->getMemberUsers($rotation) as $member) {
-            if ($member->slack_user_id === $matches[1]) {
+            if ($member->slack_user_id === $assigneeSlackUserId) {
                 $user = $member;
             }
         }
@@ -287,7 +312,7 @@ class TriageService
             $this->slackClient->postEphemeral(
                 channel: $slackChannelId,
                 user: $slackUserId,
-                text: '<@' . $matches[1] . '> isn\'t in the triage rotation.',
+                text: '<@' . $assigneeSlackUserId . '> isn\'t in the triage rotation.',
             );
 
             return;
@@ -329,7 +354,8 @@ class TriageService
         }
 
         $message = 'The triage rotation for <#' . $slackChannelId . '> has been created. '
-            . 'A new person will be assigned every Monday at 9:00 (' . $rotation->time_zone . ').' . PHP_EOL
+            . 'A new person will be assigned every Monday at ' . self::TARGET_HOUR . ':00 '
+            . '(' . $rotation->time_zone . ').' . PHP_EOL
             . '*Members:* ' . $this->mentions($this->getMemberUsers($rotation));
 
         $this->replaceOriginal($responseUrl, [
@@ -731,10 +757,23 @@ class TriageService
         if ($notConnected !== []) {
             $message .= '*Google Calendar not connected:* ' . $this->mentions($notConnected) . PHP_EOL;
         }
-        $message .= '*Updated:* Every Monday at 9:00 (' . $rotation->time_zone . ')' . PHP_EOL;
+        $message .= '*Updated:* Every Monday at ' . self::TARGET_HOUR . ':00 (' . $rotation->time_zone . ')' . PHP_EOL;
         $message .= '*Owner:* <@' . $rotation->user->slack_user_id . '>';
 
         return $message;
+    }
+
+    /**
+     * @param \App\Model\Entity\TriageRotation $rotation The rotation.
+     * @return array
+     */
+    protected function getStatusBlocks(TriageRotation $rotation): array
+    {
+        return $this->getMessageBlocks($this->getStatusMessage($rotation), [
+            $this->getButton('triage-edit', 'Edit'),
+            $this->getButton('triage-assign', 'Assign someone else'),
+            $this->getRemoveButton(),
+        ]);
     }
 
     /**
@@ -988,8 +1027,7 @@ class TriageService
     {
         $localNow = new Chronos(timezone: $timeZone);
 
-        // The weekly job assigns on Mondays at 9:00
-        if ($localNow->isMonday() && $localNow->hour < 9) {
+        if ($localNow->isMonday() && $localNow->hour < self::TARGET_HOUR) {
             return $localNow;
         }
 
@@ -1000,7 +1038,7 @@ class TriageService
      * @param \App\Model\Entity\TriageRotation $rotation The rotation.
      * @return \Cake\I18n\Date
      */
-    protected function getCurrentWeekStart(TriageRotation $rotation): Date
+    public function getCurrentWeekStart(TriageRotation $rotation): Date
     {
         return $this->weekStart(new Chronos(timezone: $rotation->time_zone));
     }
