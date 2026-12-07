@@ -31,7 +31,7 @@ return static function (RouteBuilder $routes): void {
     $routes->setRouteClass(DashedRoute::class);
 
     // Cross Site Request Forgery (CSRF) Protection Middleware
-    // https://book.cakephp.org/4/en/security/csrf.html#cross-site-request-forgery-csrf-middleware
+    // https://book.cakephp.org/5/en/security/csrf.html#cross-site-request-forgery-csrf-middleware
     $routes->registerMiddleware('csrf', new CsrfProtectionMiddleware());
 
     $webAuthService = new AuthenticationService([
