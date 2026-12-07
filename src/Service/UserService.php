@@ -15,9 +15,9 @@ class UserService
 {
     use LocatorAwareTrait;
 
-    protected SlackClient $slackClient;
-    protected UsersTable $Users;
-    protected ApiTokensTable $ApiTokens;
+    protected readonly SlackClient $slackClient;
+    protected readonly UsersTable $Users;
+    protected readonly ApiTokensTable $ApiTokens;
 
     /**
      * Constructor
@@ -31,10 +31,10 @@ class UserService
 
     /**
      * @param string $slackUserId Slack user ID.
-     * @return \App\Model\Entity\User|null
+     * @return \App\Model\Entity\User
      * @throws \Exception
      */
-    public function getOrCreateUser(string $slackUserId): ?User
+    public function getOrCreateUser(string $slackUserId): User
     {
         $user = $this->Users
             ->findBySlackUserId($slackUserId)
@@ -58,6 +58,7 @@ class UserService
             'slack_email' => $slackUser['profile']['email'] ?? null,
             'slack_picture' => $slackUser['profile']['image_72'],
             'slack_is_bot' => $slackUser['is_bot'] ?? false,
+            'slack_time_zone' => $slackUser['tz'] ?? null,
         ], [
             'accessibleFields' => [
                 'status' => true,
@@ -67,6 +68,7 @@ class UserService
                 'slack_email' => true,
                 'slack_picture' => true,
                 'slack_is_bot' => true,
+                'slack_time_zone' => true,
             ],
         ]);
 

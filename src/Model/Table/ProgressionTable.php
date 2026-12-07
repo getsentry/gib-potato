@@ -9,19 +9,20 @@ use Cake\Validation\Validator;
 /**
  * Progression Model
  *
+ * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\HasMany $Users
  * @method \App\Model\Entity\Progression newEmptyEntity()
  * @method \App\Model\Entity\Progression newEntity(array $data, array $options = [])
- * @method \App\Model\Entity\Progression[] newEntities(array $data, array $options = [])
- * @method \App\Model\Entity\Progression get($primaryKey, $options = [])
- * @method \App\Model\Entity\Progression findOrCreate($search, ?callable $callback = null, $options = [])
+ * @method array<\App\Model\Entity\Progression> newEntities(array $data, array $options = [])
+ * @method \App\Model\Entity\Progression get(mixed $primaryKey, array|string $finder = 'all', \Psr\SimpleCache\CacheInterface|string|null $cache = null, \Closure|string|null $cacheKey = null, mixed ...$args)
+ * @method \App\Model\Entity\Progression findOrCreate($search, ?callable $callback = null, array $options = [])
  * @method \App\Model\Entity\Progression patchEntity(\Cake\Datasource\EntityInterface $entity, array $data, array $options = [])
- * @method \App\Model\Entity\Progression[] patchEntities(iterable $entities, array $data, array $options = [])
- * @method \App\Model\Entity\Progression|false save(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\Progression saveOrFail(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\Progression[]|\Cake\Datasource\ResultSetInterface|false saveMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\Progression[]|\Cake\Datasource\ResultSetInterface saveManyOrFail(iterable $entities, $options = [])
- * @method \App\Model\Entity\Progression[]|\Cake\Datasource\ResultSetInterface|false deleteMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\Progression[]|\Cake\Datasource\ResultSetInterface deleteManyOrFail(iterable $entities, $options = [])
+ * @method array<\App\Model\Entity\Progression> patchEntities(iterable $entities, array $data, array $options = [])
+ * @method \App\Model\Entity\Progression|false save(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method \App\Model\Entity\Progression saveOrFail(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method iterable<\App\Model\Entity\Progression>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\Progression>|false saveMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\Progression>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\Progression> saveManyOrFail(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\Progression>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\Progression>|false deleteMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\Progression>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\Progression> deleteManyOrFail(iterable $entities, array $options = [])
  * @mixin \Cake\ORM\Behavior\TimestampBehavior
  */
 class ProgressionTable extends Table
@@ -29,7 +30,7 @@ class ProgressionTable extends Table
     /**
      * Initialize method
      *
-     * @param array $config The configuration for the Table.
+     * @param array<string, mixed> $config The configuration for the Table.
      * @return void
      */
     public function initialize(array $config): void

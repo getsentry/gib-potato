@@ -23,11 +23,11 @@
     },
     "devDependencies": {
         "@vitejs/plugin-vue": "^6.0.11",
-        "vite-plus": "1.8.0"
+        "vite-plus": "1.9.0"
     },
     "overrides": {
         "glob": "^14.0.3",
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
     },
     "devEngines": {
         "packageManager": {
