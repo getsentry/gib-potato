@@ -4,7 +4,7 @@
  */
 ?>
 <!DOCTYPE html>
-<html class="h-full">
+<html class="h-full antialiased">
 <head>
     <?= $this->Html->charset() ?>
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,7 +16,7 @@
     <?= $this->element('assets') ?>
     <?= $this->fetch('css') ?>
 </head>
-<body class="h-full bg-gray-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 font-mono">
+<body class="h-full bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
     <?= $this->fetch('content') ?>
 </body>
 </html>

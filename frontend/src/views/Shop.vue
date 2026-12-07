@@ -1,184 +1,158 @@
 <template>
-    <div>
-        <h2 class="text-lg font-medium leading-6">
-            You can spend up to {{ user.spendable_count ?? 0 }} 🥔
-        </h2>
-        <small class="text-sm text-zinc-500">
-            Max spend is limited to 500 🥔 every three months
-        </small>
+    <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight">Shop</h1>
+            <p class="mt-1 text-sm text-zinc-500">Treat yourself or a fellow Sentaur.</p>
+        </div>
+        <div
+            class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-400/20 dark:bg-amber-400/10"
+        >
+            <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                You can spend up to {{ user.spendable_count ?? 0 }} 🥔
+            </p>
+            <p class="text-xs text-amber-800/80 dark:text-amber-200/70">
+                Max spend is limited to 500 🥔 every three months
+            </p>
+        </div>
     </div>
 
-    <div
-        v-if="products.length"
-        class="mt-8 grid grid-cols-1 gap-y-12 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-4 xl:gap-x-8 mb-32"
-    >
-        <div v-for="(product, index) in products" class="h-full flex flex-col">
-            <div :index="index" class="relative">
-                <div class="relative h-72 w-full overflow-hidden rounded-lg">
-                    <img
-                        class="h-full w-full object-cover object-center"
-                        :src="product.image_link"
-                    />
-                </div>
-                <div class="relative mt-4">
-                    <h3 class="text-sm font-medium">{{ product.name }}</h3>
-                    <p class="mt-1 text-sm text-zinc-500">{{ product.description }}</p>
-                </div>
-                <div
-                    class="absolute inset-x-0 top-0 flex h-72 items-end justify-end overflow-hidden rounded-lg p-4"
+    <div v-if="products.length" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+            v-for="(product, index) in products"
+            :index="index"
+            class="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900"
+        >
+            <div class="relative aspect-square w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+                <img class="h-full w-full object-cover object-center" :src="product.image_link" />
+                <span
+                    class="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-1 text-sm font-semibold text-zinc-900 shadow-xs backdrop-blur"
                 >
-                    <div
-                        class="absolute inset-x-0 bottom-0 h-36 bg-linear-to-t from-black opacity-50"
-                    ></div>
-                    <p class="relative text-lg font-semibold text-white">🥔 {{ product.price }}</p>
-                </div>
+                    🥔 {{ product.price }}
+                </span>
             </div>
-            <div class="mt-auto">
-                <p v-if="product.stock >= 1" class="mt-6 text-xs text-zinc-500">
-                    {{ product.stock }} left in stock
-                </p>
-                <div class="mt-3">
-                    <template v-if="product.stock > 0">
-                        <button
-                            class="relative w-full flex items-center justify-center rounded-md border border-zinc-300 bg-zinc-100 py-2 px-8 text-sm font-medium text-gray-900"
-                            @click="openModal(product)"
-                        >
-                            I want this
-                        </button>
-                    </template>
-                    <template v-else>
-                        <button
-                            class="relative w-full flex items-center justify-center rounded-md border border-transparent bg-zinc-500 py-2 px-8 text-sm font-medium text-gray-900"
-                            disabled
-                        >
-                            Out of stock
-                        </button>
-                    </template>
+            <div class="flex flex-1 flex-col p-4">
+                <h3 class="font-semibold">{{ product.name }}</h3>
+                <p class="mt-1 text-sm text-zinc-500">{{ product.description }}</p>
+                <div class="mt-auto pt-4">
+                    <p v-if="product.stock >= 1" class="mb-2 text-xs text-zinc-500">
+                        {{ product.stock }} left in stock
+                    </p>
+                    <button
+                        v-if="product.stock > 0"
+                        class="w-full cursor-pointer rounded-lg bg-amber-200 px-4 py-2 text-sm font-semibold text-zinc-900 transition-colors hover:bg-amber-100"
+                        @click="openModal(product)"
+                    >
+                        I want this
+                    </button>
+                    <button
+                        v-else
+                        class="w-full cursor-not-allowed rounded-lg bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500"
+                        disabled
+                    >
+                        Out of stock
+                    </button>
                 </div>
             </div>
         </div>
     </div>
-    <div v-else class="absolute inset-0 flex items-center justify-center">
-        <h1 class="text-2xl font-extrabold">Nothing available in the shop right now...</h1>
+    <div
+        v-else
+        class="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700"
+    >
+        <p class="text-3xl">🛒</p>
+        <h2 class="mt-2 text-lg font-semibold">Nothing available in the shop right now...</h2>
     </div>
-    <div v-if="modalOpen === true" class="relative z-10">
-        <div class="fixed inset-0 bg-zinc-700/75"></div>
+    <div v-if="modalOpen === true" class="relative z-30">
+        <div class="fixed inset-0 bg-zinc-950/60 backdrop-blur-sm"></div>
 
         <div class="fixed inset-0 z-10 overflow-y-auto">
-            <div
-                class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0"
-            >
+            <div class="flex min-h-full items-end justify-center p-4 sm:items-center">
                 <div
-                    class="relative transform overflow-hidden rounded-lg bg-zinc-50 dark:bg-zinc-900 px-4 pt-5 pb-4 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-sm sm:p-6"
+                    class="relative w-full overflow-hidden rounded-2xl border border-zinc-200 bg-white p-5 text-left shadow-xl sm:max-w-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900"
                 >
-                    <div>
+                    <div
+                        v-if="modalError"
+                        class="mb-4 flex gap-3 rounded-lg bg-red-50 p-3 dark:bg-red-500/10"
+                    >
+                        <!-- Heroicon name: mini/x-circle -->
+                        <svg
+                            class="h-5 w-5 shrink-0 text-red-400"
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                            aria-hidden="true"
+                        >
+                            <path
+                                fill-rule="evenodd"
+                                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z"
+                                clip-rule="evenodd"
+                            />
+                        </svg>
+                        <h3 class="text-sm font-medium text-red-800 dark:text-red-300">
+                            {{ modalError }}
+                        </h3>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <img
+                            class="h-20 w-20 shrink-0 rounded-lg object-cover object-center"
+                            :src="product.image_link"
+                        />
                         <div>
-                            <div v-if="modalError" class="rounded-md bg-red-50 p-4 mb-4">
-                                <div class="flex">
-                                    <div class="shrink-0">
-                                        <!-- Heroicon name: mini/x-circle -->
-                                        <svg
-                                            class="h-5 w-5 text-red-400"
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            viewBox="0 0 20 20"
-                                            fill="currentColor"
-                                            aria-hidden="true"
-                                        >
-                                            <path
-                                                fill-rule="evenodd"
-                                                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z"
-                                                clip-rule="evenodd"
-                                            />
-                                        </svg>
-                                    </div>
-                                    <div class="ml-3">
-                                        <h3 class="text-sm font-medium text-red-800">
-                                            {{ modalError }}
-                                        </h3>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="relative">
-                                <div class="relative h-72 w-full overflow-hidden rounded-lg">
-                                    <img
-                                        class="h-full w-full object-cover object-center"
-                                        :src="product.image_link"
-                                    />
-                                </div>
-                                <div class="relative mt-4">
-                                    <h3 class="text-sm font-medium">{{ product.name }}</h3>
-                                    <p class="mt-1 text-sm text-zinc-500">
-                                        {{ product.description }}
-                                    </p>
-                                </div>
-                                <div
-                                    class="absolute inset-x-0 top-0 flex h-72 items-end justify-end overflow-hidden rounded-lg p-4"
-                                >
-                                    <div
-                                        class="absolute inset-x-0 bottom-0 h-36 bg-linear-to-t from-black opacity-50"
-                                    ></div>
-                                </div>
-                            </div>
-                            <div v-if="purchaseSuccess === false">
-                                <fieldset class="mt-4">
-                                    <div class="space-y-2">
-                                        <div
-                                            class="flex items-center"
-                                            @click="purchaseMode = 'myself'"
-                                        >
-                                            <input
-                                                type="radio"
-                                                class="h-4 w-4 border-gray-300 text-indigo-600"
-                                                :checked="purchaseMode === 'myself'"
-                                            />
-                                            <label
-                                                class="ml-3 block text-sm font-medium text-zinc-500"
-                                            >
-                                                For myself
-                                            </label>
-                                        </div>
-                                        <div
-                                            class="flex items-center"
-                                            @click="purchaseMode = 'someone-else'"
-                                        >
-                                            <input
-                                                type="radio"
-                                                class="h-4 w-4 border-gray-300 text-indigo-600"
-                                                :checked="purchaseMode === 'someone-else'"
-                                            />
-                                            <label
-                                                class="ml-3 block text-sm font-medium text-zinc-500"
-                                            >
-                                                For someone else
-                                            </label>
-                                        </div>
-                                    </div>
-                                </fieldset>
-                                <div v-if="purchaseMode === 'someone-else'" class="mt-3 space-y-3">
-                                    <v-select
-                                        v-model="presentee"
-                                        :options="users"
-                                        label="slack_name"
-                                    >
-                                    </v-select>
+                            <h3 class="font-semibold">{{ product.name }}</h3>
+                            <p class="mt-1 text-sm text-zinc-500">
+                                {{ product.description }}
+                            </p>
+                        </div>
+                    </div>
+                    <div v-if="purchaseSuccess === false" class="mt-5">
+                        <div
+                            class="grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800"
+                        >
+                            <button
+                                class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors dark:text-zinc-400"
+                                :class="{
+                                    'bg-white! text-zinc-900! shadow-xs dark:bg-zinc-700! dark:text-zinc-50!':
+                                        purchaseMode === 'myself',
+                                }"
+                                @click="purchaseMode = 'myself'"
+                            >
+                                For myself
+                            </button>
+                            <button
+                                class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors dark:text-zinc-400"
+                                :class="{
+                                    'bg-white! text-zinc-900! shadow-xs dark:bg-zinc-700! dark:text-zinc-50!':
+                                        purchaseMode === 'someone-else',
+                                }"
+                                @click="purchaseMode = 'someone-else'"
+                            >
+                                For someone else
+                            </button>
+                        </div>
+                        <div v-if="purchaseMode === 'someone-else'" class="mt-3 space-y-3">
+                            <v-select
+                                v-model="presentee"
+                                :options="users"
+                                label="slack_name"
+                                placeholder="Who's the lucky one?"
+                            >
+                            </v-select>
 
-                                    <textarea
-                                        v-model="message"
-                                        class="block w-full rounded-md text-sm p-2 bg-zinc-100 text-zinc-900 border border-zinc-300 ring-offset-zinc-50 dark:ring-offset-zinc-900 focus:border-indigo-500 focus:ring-indigo-500"
-                                        rows="2"
-                                        placeholder="Write a nice little message..."
-                                    />
-                                </div>
-                            </div>
+                            <textarea
+                                v-model="message"
+                                class="block w-full rounded-lg border border-zinc-300 bg-white p-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 dark:placeholder:text-zinc-500"
+                                rows="2"
+                                placeholder="Write a nice little message..."
+                            />
                         </div>
                     </div>
                     <div
                         v-if="purchaseSuccess === false"
-                        class="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense sm:grid-cols-2 sm:gap-3"
+                        class="mt-5 grid grid-cols-1 gap-3 sm:grid-flow-row-dense sm:grid-cols-2"
                     >
                         <button
                             v-if="user.spendable_count >= product.price"
-                            class="inline-flex w-full justify-center rounded-md border border-transparent bg-amber-200 text-zinc-900 px-4 py-2 text-base font-medium sm:col-start-2 sm:text-sm"
+                            class="inline-flex w-full cursor-pointer items-center justify-center rounded-lg bg-amber-200 px-4 py-2 text-sm font-semibold text-zinc-900 transition-colors hover:bg-amber-100 sm:col-start-2"
                             @click="purchase(product, presentee)"
                         >
                             Pay {{ product.price }}
@@ -186,34 +160,37 @@
                         </button>
                         <button
                             v-else
-                            class="inline-flex w-full justify-center rounded-md border border-transparent bg-zinc-500 text-zinc-900 px-4 py-2 text-base font-medium sm:col-start-2 sm:text-sm"
+                            class="inline-flex w-full cursor-not-allowed justify-center rounded-lg bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-400 sm:col-start-2 dark:bg-zinc-800 dark:text-zinc-500"
                             disabled
                         >
                             Not enough 🥔
                         </button>
                         <button
-                            class="mt-3 inline-flex w-full justify-center rounded-md border border-zinc-300 bg-zinc-100 px-4 py-2 text-base font-medium text-zinc-900 sm:mt-0 sm:text-sm"
+                            class="inline-flex w-full cursor-pointer justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 dark:hover:bg-zinc-700"
                             :disabled="loading"
                             @click="closeModal"
                         >
                             Cancel
                         </button>
                     </div>
-                    <div v-if="purchaseSuccess" class="mt-5 sm:mt-6">
+                    <div v-if="purchaseSuccess" class="mt-5">
                         <div
-                            class="my-3 inline-flex w-full justify-center rounded-md border border-zinc-300 px-4 py-2 text-base font-medium sm:mt-0 sm:text-sm"
+                            class="rounded-lg border-2 border-dashed border-amber-300 bg-amber-50 px-4 py-3 text-center dark:border-amber-400/40 dark:bg-amber-400/10"
                         >
-                            Your code: {{ code }}
+                            <p class="text-xs text-zinc-500">Your code</p>
+                            <p class="font-mono text-lg font-semibold tracking-wider">
+                                {{ code }}
+                            </p>
                         </div>
                         <button
-                            class="mt-3 inline-flex w-full justify-center rounded-md border border-zinc-300 bg-zinc-100 px-4 py-2 text-base font-medium text-zinc-900 sm:mt-0 sm:text-sm"
+                            class="mt-3 inline-flex w-full cursor-pointer justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 dark:hover:bg-zinc-700"
                             :disabled="loading"
                             @click="closeModal"
                         >
                             All set ✅
                         </button>
                     </div>
-                    <div class="mt-5 text-xs text-center text-zinc-500">
+                    <div class="mt-5 text-center text-xs text-zinc-500">
                         <a href="/terms" target="_blank" class="underline">Terms & Conditions</a>
                         apply.
                     </div>

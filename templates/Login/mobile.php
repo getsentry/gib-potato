@@ -3,11 +3,11 @@
  * @var \App\View\AppView $this
  */
 ?>
-<div class="h-full flex items-center justify-center">
-    <div class="max-w-sm text-center">
-        <?= $this->Html->image('logo.png', ['class' => 'w-32 mb-4 mx-auto rounded-full']); ?>
+<div class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <?= $this->Html->image('logo.png', ['class' => 'w-24 mb-4 mx-auto rounded-full']); ?>
 
-        <h1 class="text-center text-3xl font-bold mb-16">
+        <h1 class="text-center text-2xl font-semibold tracking-tight">
             GibPotato
         </h1>
 

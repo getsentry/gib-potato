@@ -4,7 +4,7 @@
  * @var string $message
  */
 ?>
-<div class="rounded-md bg-blue-50 p-4 mb-4">
+<div class="rounded-lg bg-blue-50 p-4 mb-4 text-left dark:bg-blue-500/10">
   <div class="flex">
     <div class="shrink-0">
       <!-- Heroicon name: solid/information-circle -->
@@ -13,7 +13,7 @@
       </svg>
     </div>
     <div class="ml-3">
-      <p class="text-sm font-medium text-blue-800">
+      <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
         <?= h($message) ?>
       </p>
     </div>
