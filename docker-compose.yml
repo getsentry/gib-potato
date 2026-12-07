@@ -36,6 +36,9 @@ services:
             - HUB_CHANNEL_YYZ
             - HUB_CHANNEL_VIE
             - HUB_CHANNEL_AMS
+            - GOOGLE_CLIENT_ID
+            - GOOGLE_CLIENT_SECRET
+            - GOOGLE_REDIRECT_URI
         depends_on:
             - db
             - potal
