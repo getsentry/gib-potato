@@ -13,22 +13,22 @@ use App\Service\UserService;
 
 class InteractionsCallbackEvent extends AbstractEvent
 {
-    protected string $user;
-    protected string $channel;
-    protected string $actionId;
-    protected string $responseUrl;
-    protected string $triggerId;
-    protected string $viewId;
-    protected ?string $value;
-    protected ?string $selectOptionValue;
+    protected readonly string $user;
+    protected readonly string $channel;
+    protected readonly string $actionId;
+    protected readonly string $responseUrl;
+    protected readonly string $triggerId;
+    protected readonly string $viewId;
+    protected readonly ?string $value;
+    protected readonly ?string $selectOptionValue;
 
-    protected UserService $userService;
-    protected PollService $pollService;
-    protected TriageService $triageService;
+    protected readonly UserService $userService;
+    protected readonly PollService $pollService;
+    protected readonly TriageService $triageService;
 
-    protected PollsTable $pollsTable;
-    protected PollOptionsTable $pollOptionsTable;
-    protected PollResponsesTable $pollResponsesTable;
+    protected readonly PollsTable $pollsTable;
+    protected readonly PollOptionsTable $pollOptionsTable;
+    protected readonly PollResponsesTable $pollResponsesTable;
 
     /**
      * Constructor

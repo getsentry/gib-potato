@@ -14,17 +14,17 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Users
  * @method \App\Model\Entity\TriageAssignment newEmptyEntity()
  * @method \App\Model\Entity\TriageAssignment newEntity(array $data, array $options = [])
- * @method \App\Model\Entity\TriageAssignment[] newEntities(array $data, array $options = [])
- * @method \App\Model\Entity\TriageAssignment get($primaryKey, $options = [])
- * @method \App\Model\Entity\TriageAssignment findOrCreate($search, ?callable $callback = null, $options = [])
+ * @method array<\App\Model\Entity\TriageAssignment> newEntities(array $data, array $options = [])
+ * @method \App\Model\Entity\TriageAssignment get(mixed $primaryKey, array|string $finder = 'all', \Psr\SimpleCache\CacheInterface|string|null $cache = null, \Closure|string|null $cacheKey = null, mixed ...$args)
+ * @method \App\Model\Entity\TriageAssignment findOrCreate($search, ?callable $callback = null, array $options = [])
  * @method \App\Model\Entity\TriageAssignment patchEntity(\Cake\Datasource\EntityInterface $entity, array $data, array $options = [])
- * @method \App\Model\Entity\TriageAssignment[] patchEntities(iterable $entities, array $data, array $options = [])
- * @method \App\Model\Entity\TriageAssignment|false save(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\TriageAssignment saveOrFail(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\TriageAssignment[]|\Cake\Datasource\ResultSetInterface|false saveMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\TriageAssignment[]|\Cake\Datasource\ResultSetInterface saveManyOrFail(iterable $entities, $options = [])
- * @method \App\Model\Entity\TriageAssignment[]|\Cake\Datasource\ResultSetInterface|false deleteMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\TriageAssignment[]|\Cake\Datasource\ResultSetInterface deleteManyOrFail(iterable $entities, $options = [])
+ * @method array<\App\Model\Entity\TriageAssignment> patchEntities(iterable $entities, array $data, array $options = [])
+ * @method \App\Model\Entity\TriageAssignment|false save(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method \App\Model\Entity\TriageAssignment saveOrFail(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method iterable<\App\Model\Entity\TriageAssignment>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\TriageAssignment>|false saveMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\TriageAssignment>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\TriageAssignment> saveManyOrFail(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\TriageAssignment>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\TriageAssignment>|false deleteMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\TriageAssignment>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\TriageAssignment> deleteManyOrFail(iterable $entities, array $options = [])
  * @mixin \Cake\ORM\Behavior\TimestampBehavior
  */
 class TriageAssignmentsTable extends Table
@@ -32,7 +32,7 @@ class TriageAssignmentsTable extends Table
     /**
      * Initialize method
      *
-     * @param array $config The configuration for the Table.
+     * @param array<string, mixed> $config The configuration for the Table.
      * @return void
      */
     public function initialize(array $config): void

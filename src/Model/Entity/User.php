@@ -11,21 +11,29 @@ use Cake\ORM\Locator\LocatorAwareTrait;
  * User Entity
  *
  * @property string $id
- * @property int $progression_id
+ * @property int|null $progression_id
  * @property string $status
  * @property string $role
  * @property string $slack_user_id
  * @property string $slack_name
  * @property string|null $slack_email
  * @property string $slack_picture
- * @property string $slack_time_zone
- * @property bool $slack_is_bot
+ * @property string|null $slack_time_zone
+ * @property bool|null $slack_is_bot
  * @property int|null $birthday_day
  * @property int|null $birthday_month
  * @property string|null $hub
  * @property array|null $notifications
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
+ *
+ * @property \App\Model\Entity\Message[] $messages_sent
+ * @property \App\Model\Entity\Message[] $messages_received
+ * @property \App\Model\Entity\Poll[] $polls
+ * @property \App\Model\Entity\PollResponse[] $poll_responses
+ * @property \App\Model\Entity\Progression $progression
+ * @property \App\Model\Entity\Purchase[] $purchases
+ * @property \App\Model\Entity\ApiToken $api_token
  */
 class User extends Entity
 {
@@ -44,13 +52,13 @@ class User extends Entity
         '*' => false,
     ];
 
-    public const STATUS_ACTIVE = 'active';
-    public const STATUS_DELETED = 'deleted';
+    public const string STATUS_ACTIVE = 'active';
+    public const string STATUS_DELETED = 'deleted';
 
-    public const ROLE_ROOT = 'root';
-    public const ROLE_ADMIN = 'admin';
-    public const ROLE_USER = 'user';
-    public const ROLE_SERVICE = 'service';
+    public const string ROLE_ROOT = 'root';
+    public const string ROLE_ADMIN = 'admin';
+    public const string ROLE_USER = 'user';
+    public const string ROLE_SERVICE = 'service';
 
     /**
      * @param array<string, bool>|null $notifications The user's notification settings.
