@@ -23,10 +23,10 @@ class GoogleCalendarService
 {
     use LocatorAwareTrait;
 
-    protected GoogleClient $googleClient;
-    protected SlackClient $slackClient;
-    protected GoogleAccountsTable $GoogleAccounts;
-    protected UsersTable $Users;
+    protected readonly GoogleClient $googleClient;
+    protected readonly SlackClient $slackClient;
+    protected readonly GoogleAccountsTable $GoogleAccounts;
+    protected readonly UsersTable $Users;
 
     /**
      * Constructor

@@ -11,13 +11,13 @@ use function Sentry\logger;
 
 class GoogleClient
 {
-    protected const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
-    protected const TOKEN_URL = 'https://oauth2.googleapis.com/token';
-    protected const EVENTS_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
-    protected const SCOPES = 'openid https://www.googleapis.com/auth/userinfo.email '
+    protected const string AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
+    protected const string TOKEN_URL = 'https://oauth2.googleapis.com/token';
+    protected const string EVENTS_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+    protected const string SCOPES = 'openid https://www.googleapis.com/auth/userinfo.email '
         . 'https://www.googleapis.com/auth/calendar.events.readonly';
 
-    protected Client $client;
+    protected readonly Client $client;
 
     /**
      * Constructor.

@@ -23,23 +23,23 @@ class TriageService
 {
     use LocatorAwareTrait;
 
-    public const TARGET_HOUR = 9;
+    public const int TARGET_HOUR = 9;
 
-    protected const WINDOW_WEEKS = 52;
-    protected const TOPIC_PATTERN = '/^On triage: <@\w+>( \| )?/';
-    protected const TIME_ZONES = [
+    protected const int WINDOW_WEEKS = 52;
+    protected const string TOPIC_PATTERN = '/^On triage: <@\w+>( \| )?/';
+    protected const array TIME_ZONES = [
         'Europe/Vienna' => 'Vienna',
         'America/Toronto' => 'Toronto',
         'America/Los_Angeles' => 'San Francisco',
     ];
 
-    protected SlackClient $slackClient;
-    protected GoogleCalendarService $calendarService;
-    protected UserService $userService;
-    protected TriageRotationsTable $TriageRotations;
-    protected TriageRotationMembersTable $TriageRotationMembers;
-    protected TriageAssignmentsTable $TriageAssignments;
-    protected UsersTable $Users;
+    protected readonly SlackClient $slackClient;
+    protected readonly GoogleCalendarService $calendarService;
+    protected readonly UserService $userService;
+    protected readonly TriageRotationsTable $TriageRotations;
+    protected readonly TriageRotationMembersTable $TriageRotationMembers;
+    protected readonly TriageAssignmentsTable $TriageAssignments;
+    protected readonly UsersTable $Users;
 
     /**
      * Constructor
