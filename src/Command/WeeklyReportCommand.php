@@ -23,7 +23,7 @@ class WeeklyReportCommand extends Command
     /**
      * Hook method for defining this command's option parser.
      *
-     * @see https://book.cakephp.org/4/en/console-commands/commands.html#defining-arguments-and-options
+     * @see https://book.cakephp.org/5/en/console-commands/commands.html#defining-arguments-and-options
      * @param \Cake\Console\ConsoleOptionParser $parser The parser to be defined
      * @return \Cake\Console\ConsoleOptionParser The built parser.
      */
@@ -41,9 +41,9 @@ class WeeklyReportCommand extends Command
     /**
      * @param \Cake\Console\Arguments $args The command arguments.
      * @param \Cake\Console\ConsoleIo $io The console io
-     * @return int|null|void The exit code or null for success
+     * @return void
      */
-    public function execute(Arguments $args, ConsoleIo $io)
+    public function execute(Arguments $args, ConsoleIo $io): void
     {
         withMonitor(
             slug: 'weekly-report',
@@ -63,9 +63,9 @@ class WeeklyReportCommand extends Command
     /**
      * @param \Cake\Console\Arguments $args The command arguments.
      * @param \Cake\Console\ConsoleIo $io The console io
-     * @return int|null|void The exit code or null for success
+     * @return void
      */
-    protected function _execute(Arguments $args, ConsoleIo $io)
+    protected function _execute(Arguments $args, ConsoleIo $io): void
     {
         $io->out('Sending out Weekly Report');
 
