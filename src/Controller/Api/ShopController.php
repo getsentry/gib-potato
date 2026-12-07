@@ -181,6 +181,14 @@ class ShopController extends ApiController
                     ],
                 ],
                 [
+                    'type' => 'section',
+                    'text' => [
+                        'type' => 'mrkdwn',
+                        'text' => "<@{$presentee->slack_user_id}> find your present in "
+                            . '<' . Router::url('/purchases', true) . '|Purchases> 👀',
+                    ],
+                ],
+                [
                     'type' => 'divider',
                 ],
                 [

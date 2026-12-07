@@ -58,7 +58,7 @@ return static function (RouteBuilder $routes): void {
 
         $builder->connect('/', ['controller' => 'Home', 'action' => 'index']);
         $builder->connect('/shop', ['controller' => 'Home', 'action' => 'index']);
-        $builder->connect('/collection', ['controller' => 'Home', 'action' => 'index']);
+        $builder->connect('/purchases', ['controller' => 'Home', 'action' => 'index']);
         $builder->connect('/profile', ['controller' => 'Home', 'action' => 'index']);
         $builder->connect('/settings', ['controller' => 'Home', 'action' => 'index']);
 
@@ -82,7 +82,7 @@ return static function (RouteBuilder $routes): void {
             $builder->get('/shop/products', ['prefix' => 'Api', 'controller' => 'Shop', 'action' => 'products']);
             $builder->post('/shop/purchase', ['prefix' => 'Api', 'controller' => 'Shop', 'action' => 'purchase']);
 
-            $builder->get('/collection', ['prefix' => 'Api', 'controller' => 'Collection', 'action' => 'get']);
+            $builder->get('/purchases', ['prefix' => 'Api', 'controller' => 'Purchases', 'action' => 'get']);
         });
     });
 

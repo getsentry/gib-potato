@@ -1,9 +1,9 @@
 <template>
     <div
-        v-if="collection.length"
+        v-if="purchases.length"
         class="grid grid-cols-1 gap-y-12 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-4 xl:gap-x-8 mb-32"
     >
-        <div v-for="(item, index) in collection" class="h-full flex flex-col">
+        <div v-for="(item, index) in purchases" class="h-full flex flex-col">
             <div :index="index" class="relative">
                 <div class="relative h-72 w-full overflow-hidden rounded-lg">
                     <img class="h-full w-full object-cover object-center" :src="item.image_link" />
@@ -55,13 +55,13 @@ import { computed } from 'vue';
 import { useStore } from 'vuex';
 
 export default {
-    name: 'Collection',
+    name: 'Purchases',
     setup() {
         const store = useStore();
 
         return {
             user: computed(() => store.getters.user),
-            collection: computed(() => store.getters.collection),
+            purchases: computed(() => store.getters.purchases),
         };
     },
 };
