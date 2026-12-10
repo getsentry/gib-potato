@@ -12,8 +12,8 @@
     },
     "dependencies": {
         "@laravel/multiplex": "^0.4.5",
-        "@sentry/bundler-plugins": "^11.23.0",
-        "@sentry/vue": "^11.23.0",
+        "@sentry/bundler-plugins": "^11.25.0",
+        "@sentry/vue": "^11.25.0",
         "@tailwindcss/vite": "^4.3.5",
         "axios": "^1.22.0",
         "vue": "^3.5.47",
