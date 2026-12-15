@@ -26,9 +26,7 @@ func (e InteractionCallbackEvent) isValid() bool {
 
 func ProcessInteractionCallbackEvent(ctx context.Context, e slack.InteractionCallback) *InteractionCallbackEvent {
 	scope := sentry.ScopeFromContext(ctx)
-	txn := sentry.TransactionFromContext(ctx)
-
-	span := txn.StartChild("event.process", sentry.WithDescription("Process InteractionCallback Event"))
+	ctx, span := sentry.StartSpan(ctx, "Process InteractionCallback Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
 	if ok := e.ActionCallback.BlockActions[0].ActionID; ok == "" {

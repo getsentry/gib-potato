@@ -25,9 +25,7 @@ func (e DirectEvent) isValid() bool {
 
 func ProcessDirectMessageEvent(ctx context.Context, e *slackevents.MessageEvent) *DirectEvent {
 	scope := sentry.ScopeFromContext(ctx)
-	txn := sentry.TransactionFromContext(ctx)
-
-	span := txn.StartChild("event.process", sentry.WithDescription("Process Direct Message Event"))
+	ctx, span := sentry.StartSpan(ctx, "Process Direct Message Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
 	directMessageEvent := DirectEvent{

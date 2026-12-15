@@ -31,9 +31,7 @@ func (e LinkSharedEvent) isValid() bool {
 
 func ProcessLinkSharedEvent(ctx context.Context, e *slackevents.LinkSharedEvent) *LinkSharedEvent {
 	scope := sentry.ScopeFromContext(ctx)
-	txn := sentry.TransactionFromContext(ctx)
-
-	span := txn.StartChild("event.process", sentry.WithDescription("Process LinkShared Event"))
+	ctx, span := sentry.StartSpan(ctx, "Process LinkShared Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
 	links := make([]Link, len(e.Links))

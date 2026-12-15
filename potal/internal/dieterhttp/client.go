@@ -30,14 +30,14 @@ func (c *Client) SendRequest(ctx context.Context, e event.PotalEvent) error {
 
 	body, jsonErr := json.Marshal(e)
 	if jsonErr != nil {
-		sentry.CaptureException(ctx, jsonErr)
+		sentry.CaptureError(ctx, jsonErr)
 		slog.ErrorContext(ctx, "failed to marshal event for dieter", "error", jsonErr)
 		return jsonErr
 	}
 
 	r, newReqErr := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(body))
 	if newReqErr != nil {
-		sentry.CaptureException(ctx, newReqErr)
+		sentry.CaptureError(ctx, newReqErr)
 		slog.ErrorContext(ctx, "failed to create Dieter API request", "error", newReqErr)
 		return newReqErr
 	}
@@ -53,7 +53,7 @@ func (c *Client) SendRequest(ctx context.Context, e event.PotalEvent) error {
 
 	res, reqErr := client.Do(r)
 	if reqErr != nil {
-		sentry.CaptureException(ctx, reqErr)
+		sentry.CaptureError(ctx, reqErr)
 		slog.ErrorContext(ctx, "Dieter API request failed", "error", reqErr)
 		return reqErr
 	}
