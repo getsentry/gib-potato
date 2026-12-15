@@ -21,7 +21,7 @@ func (e ViewSubmissionEvent) isValid() bool {
 
 func ProcessViewSubmissionEvent(ctx context.Context, e slack.InteractionCallback) *ViewSubmissionEvent {
 	scope := sentry.ScopeFromContext(ctx)
-	ctx, span := sentry.StartSpan(ctx, "Process ViewSubmission Event", sentry.WithOpName("event.process"))
+	_, span := sentry.StartSpan(ctx, "Process ViewSubmission Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
 	values := make(map[string]any)

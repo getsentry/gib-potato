@@ -26,7 +26,7 @@ func (e AppMentionEvent) isValid() bool {
 
 func ProcessAppMentionEvent(ctx context.Context, e *slackevents.AppMentionEvent) *AppMentionEvent {
 	scope := sentry.ScopeFromContext(ctx)
-	ctx, span := sentry.StartSpan(ctx, "Process AppMention Event", sentry.WithOpName("event.process"))
+	_, span := sentry.StartSpan(ctx, "Process AppMention Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
 	appMentionEvent := AppMentionEvent{

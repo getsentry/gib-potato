@@ -23,7 +23,7 @@ func (e SlashCommandEvent) isValid() bool {
 
 func ProcessSlashCommand(ctx context.Context, e slack.SlashCommand) *SlashCommandEvent {
 	scope := sentry.ScopeFromContext(ctx)
-	ctx, span := sentry.StartSpan(ctx, "Process SlashCommand Event", sentry.WithOpName("event.process"))
+	_, span := sentry.StartSpan(ctx, "Process SlashCommand Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
 	slashCommandEvent := SlashCommandEvent{
