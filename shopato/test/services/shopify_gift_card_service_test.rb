@@ -24,7 +24,7 @@ class ShopifyGiftCardServiceTest < ActiveSupport::TestCase
   end
 
   def test_handles_shopify_api_user_errors
-    stub_request(:post, "https://#{Rails.application.config.shopify_shop_domain}/admin/api/2025-07/graphql.json")
+    stub_request(:post, "https://#{Rails.application.config.shopify_shop_domain}/admin/api/#{ShopifyGiftCardService::API_VERSION}/graphql.json")
       .to_return(
         status: 200,
         headers: {"Content-Type" => "application/json"},
@@ -39,6 +39,8 @@ class ShopifyGiftCardServiceTest < ActiveSupport::TestCase
         }.to_json
       )
 
+    Sentry.expects(:capture_message).with("Shopify API returned user errors", extra: {errors: ["Invalid amount"], amount: VALID_AMOUNT})
+
     service = ShopifyGiftCardService.new
     result = service.create_gift_card(VALID_AMOUNT, VALID_NAME)
 
@@ -47,8 +49,9 @@ class ShopifyGiftCardServiceTest < ActiveSupport::TestCase
   end
 
   def test_handles_network_errors
-    stub_request(:post, "https://#{Rails.application.config.shopify_shop_domain}/admin/api/2025-07/graphql.json")
+    stub_request(:post, "https://#{Rails.application.config.shopify_shop_domain}/admin/api/#{ShopifyGiftCardService::API_VERSION}/graphql.json")
       .to_raise(StandardError.new("Network error"))
+    Sentry.expects(:capture_exception).with { |e| e.message == "Network error" }
 
     service = ShopifyGiftCardService.new
     result = service.create_gift_card(VALID_AMOUNT, VALID_NAME)

@@ -17,6 +17,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
  *
+ * @property \App\Model\Entity\User $user
  * @property \App\Model\Entity\PollOption[] $poll_options
  */
 class Poll extends Entity
@@ -34,9 +35,9 @@ class Poll extends Entity
         '*' => false,
     ];
 
-    public const STATUS_ACTIVE = 'active';
-    public const STATUS_CLOSED = 'closed';
+    public const string STATUS_ACTIVE = 'active';
+    public const string STATUS_CLOSED = 'closed';
 
-    public const TYPE_MULTIPLE = 'multiple';
-    public const TYPE_SINGLE = 'single';
+    public const string TYPE_MULTIPLE = 'multiple';
+    public const string TYPE_SINGLE = 'single';
 }

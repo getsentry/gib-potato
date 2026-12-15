@@ -8,6 +8,7 @@ use Cake\ORM\Entity;
 /**
  * ApiToken Entity
  *
+ * @property int $id
  * @property string $user_id
  * @property string $token
  * @property \Cake\I18n\DateTime|null $last_used

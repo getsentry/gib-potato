@@ -9,16 +9,14 @@
         <div class="py-4">
             <h2 class="text-lg font-medium leading-6">Your Account Info</h2>
             <p class="mt-1 text-sm text-zinc-500">
-                Time zone is set to <strong>{{ user.slack_time_zone }}</strong
-                >.
+                Time zone is set to <strong>{{ user.slack_time_zone }}</strong>.
             </p>
         </div>
         <div class="py-4">
             <h2 class="text-lg font-medium leading-6">Your Potato Stats</h2>
             <p class="mt-1 text-sm text-zinc-500">
-                You have <strong>{{ user.potato_left_today }}</strong> 🥔 and
-                <strong>{{ user.vouchers_left_today }}</strong> 🎟️ left to gib today. They will
-                reset in <strong>{{ user.potato_reset_in_hours }}</strong> hours and
+                You have <strong>{{ user.potato_left_today }}</strong> 🥔 left to gib today. Your
+                potato do reset in <strong>{{ user.potato_reset_in_hours }}</strong> hours and
                 <strong>{{ user.potato_reset_in_minutes }}</strong> minutes.
             </p>
             <p class="mt-1 text-sm text-zinc-500">
@@ -121,38 +119,25 @@
     </div>
 </template>
 
-<script>
-import { computed } from 'vue';
+<script setup>
+import { computed, onMounted, ref } from 'vue';
 import { useStore } from 'vuex';
 
 import api from '@/api';
 
-export default {
-    name: 'Profile',
-    setup() {
-        const store = useStore();
+const store = useStore();
 
-        return {
-            user: computed(() => store.getters.user),
-        };
-    },
-    data() {
-        return {
-            messages: [],
-        };
-    },
-    mounted() {
-        this.fetchMessages();
-    },
-    methods: {
-        async fetchMessages() {
-            try {
-                const response = await api.get('user/profile');
-                this.messages = response.data;
-            } catch (error) {
-                console.log(error);
-            }
-        },
-    },
-};
+const user = computed(() => store.getters.user);
+const messages = ref([]);
+
+async function fetchMessages() {
+    try {
+        const response = await api.get('user/profile');
+        messages.value = response.data;
+    } catch (error) {
+        console.log(error);
+    }
+}
+
+onMounted(fetchMessages);
 </script>

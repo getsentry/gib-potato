@@ -1,6 +1,8 @@
 class ShopifyGiftCardService
   include Loggable
 
+  API_VERSION = "2026-10"
+
   CREATE_MUTATION = <<~GRAPHQL
     mutation giftCardCreate($input: GiftCardCreateInput!) {
       giftCardCreate(input: $input) {
@@ -17,7 +19,7 @@ class ShopifyGiftCardService
 
   def initialize(shop: Rails.application.config.shopify_shop_domain, token: Rails.application.config.shopify_admin_access_token)
     @session = ShopifyAPI::Auth::Session.new(shop: shop, access_token: token)
-    @client = ShopifyAPI::Clients::Graphql::Admin.new(session: @session)
+    @client = ShopifyAPI::Clients::Graphql::Admin.new(session: @session, api_version: API_VERSION)
     log_debug("ShopifyGiftCardService initialized", shop: shop)
   end
 
@@ -72,6 +74,7 @@ class ShopifyGiftCardService
       errors: errors,
       amount: amount,
       name: name)
+    Sentry.capture_message("Shopify API returned user errors", extra: {errors: errors, amount: amount})
     error!(errors.join(", "))
   end
 
@@ -95,6 +98,7 @@ class ShopifyGiftCardService
       error_class: error.class.name,
       amount: amount,
       name: name)
+    Sentry.capture_exception(error)
     error!("Shopify error: #{error.message}")
   end
 

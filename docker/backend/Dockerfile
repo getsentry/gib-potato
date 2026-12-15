@@ -5,33 +5,35 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN \
     apt-get update && \
     apt-get install -y --no-install-recommends \
-    software-properties-common \
-    gpg-agent
+    ca-certificates \
+    curl
 
 RUN \
-    # https://launchpad.net/~ondrej/+archive/ubuntu/php
+    # https://packages.sury.org/php/README.txt
     # ubuntu:24.04 only ships with PHP 8.3
-    LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php && \
+    curl -fsSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb && \
+    dpkg -i /tmp/debsuryorg-archive-keyring.deb && \
+    rm /tmp/debsuryorg-archive-keyring.deb && \
+    echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ noble main" > /etc/apt/sources.list.d/php.list && \
     apt-get update
 
 RUN \
     apt-get install -y --no-install-recommends \
-    ca-certificates \
     supervisor \
     apache2 \
-    php8.5 \
-    php8.5-curl \
-    php8.5-fpm \
-    php8.5-intl \
-    php8.5-mbstring \
-    php8.5-pgsql \
-    php8.5-xml \
-    php8.5-zip \
-    php8.5-excimer
+    php8.6 \
+    php8.6-curl \
+    php8.6-fpm \
+    php8.6-intl \
+    php8.6-mbstring \
+    php8.6-pgsql \
+    php8.6-xml \
+    php8.6-zip \
+    php8.6-excimer
 
 RUN \
     apt-get install -y --no-install-recommends \
-    php8.5-dev \
+    php8.6-dev \
     git \
     autoconf \
     make \
@@ -43,9 +45,9 @@ RUN \
     ./configure --enable-sentry && \
     make -j"$(nproc)" && \
     make install && \
-    echo "extension=sentry.so" > /etc/php/8.5/mods-available/sentry.ini && \
+    echo "extension=sentry.so" > /etc/php/8.6/mods-available/sentry.ini && \
     cd / && rm -rf /tmp/sentry-php-tracer && \
-    apt-get purge -y php8.5-dev autoconf make gcc g++ && \
+    apt-get purge -y php8.6-dev autoconf make gcc g++ && \
     apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/*
 
@@ -54,16 +56,16 @@ COPY ./docker/backend/apache/gib-potato.conf /etc/apache2/sites-available/gib-po
 
 RUN \
     a2ensite gib-potato && \
-    a2enconf php8.5-fpm && \
+    a2enconf php8.6-fpm && \
     a2enmod proxy_fcgi && \
     a2enmod rewrite && \
     phpenmod -s fpm excimer && \
     phpenmod sentry && \
     # Enable zend.assertions
     # Development Value: 1
-    sed -i "s/zend.assertions = -1/zend.assertions = 1/g" /etc/php/8.5/fpm/php.ini && \
-    sed -i "s/zend.exception_ignore_args = On/zend.exception_ignore_args = Off/g" /etc/php/8.5/fpm/php.ini && \
-    sed -i "s/;clear_env = no/clear_env = no/g" /etc/php/8.5/fpm/pool.d/www.conf && \
+    sed -i "s/zend.assertions = -1/zend.assertions = 1/g" /etc/php/8.6/fpm/php.ini && \
+    sed -i "s/zend.exception_ignore_args = On/zend.exception_ignore_args = Off/g" /etc/php/8.6/fpm/php.ini && \
+    sed -i "s/;clear_env = no/clear_env = no/g" /etc/php/8.6/fpm/pool.d/www.conf && \
     sed -i "s/Listen 80/Listen 8080/g" /etc/apache2/ports.conf
 
 RUN mkdir -p /run/php/
@@ -106,7 +108,7 @@ FROM php-local AS php-prod
 
 # Disable zend.assertions again
 # -1: Do not compile at all
-RUN sed -i "s/zend.assertions = 1/zend.assertions = -1/g" /etc/php/8.5/fpm/php.ini
+RUN sed -i "s/zend.assertions = 1/zend.assertions = -1/g" /etc/php/8.6/fpm/php.ini
 
 WORKDIR /var/www/gib-potato
 

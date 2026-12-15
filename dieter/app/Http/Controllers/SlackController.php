@@ -9,6 +9,7 @@ use App\Models\SlackThread;
 use App\Models\User;
 use App\Services\SlackClient;
 use Illuminate\Http\JsonResponse;
+use Laravel\Ai\Responses\AgentResponse;
 
 class SlackController extends Controller
 {
@@ -23,21 +24,13 @@ class SlackController extends Controller
         $threadKey = $request->threadKey();
         $channel = $request->validated('channel');
 
-        if ($messageTs) {
-            $slack->addReaction($channel, $messageTs, 'potato');
-        }
-
         if ($threadKey) {
-            $slack->setAssistantStatus($channel, $threadKey);
+            $slack->setAgentSessionStatus($channel, $threadKey, 'processing');
         }
 
         try {
             $prompt = $this->buildPrompt($request, $slack);
             $response = $this->promptAgent($user, $channel, $threadKey, $prompt);
-
-            if ($messageTs) {
-                $slack->addReaction($channel, $messageTs, 'white_check_mark');
-            }
 
             $text = trim((string) $response);
 
@@ -46,11 +39,7 @@ class SlackController extends Controller
             }
         } finally {
             if ($threadKey) {
-                $slack->clearAssistantStatus($channel, $threadKey);
-            }
-
-            if ($messageTs) {
-                $slack->removeReaction($channel, $messageTs, 'potato');
+                $slack->setAgentSessionStatus($channel, $threadKey, 'active');
             }
         }
 
@@ -72,21 +61,17 @@ class SlackController extends Controller
         return $builder->build();
     }
 
-    private function promptAgent(User $user, string $channel, ?string $threadKey, string $prompt): mixed
+    private function promptAgent(User $user, string $channel, ?string $threadKey, string $prompt): AgentResponse
     {
         $slackThread = $threadKey
             ? SlackThread::where('channel', $channel)->where('thread_ts', $threadKey)->first()
             : null;
 
-        $agent = new PotatoAgent($channel, $user->slack_user_id);
+        $response = new PotatoAgent($channel, $user->slack_user_id)
+            ->continueOrStart($slackThread?->conversation_id, as: $user)
+            ->prompt($prompt);
 
-        if ($slackThread) {
-            return $agent->continue($slackThread->conversation_id, as: $user)->prompt($prompt);
-        }
-
-        $response = $agent->forUser($user)->prompt($prompt);
-
-        if ($threadKey && $response->conversationId) {
+        if (! $slackThread && $threadKey && $response->conversationId) {
             SlackThread::create([
                 'channel' => $channel,
                 'thread_ts' => $threadKey,

@@ -16,7 +16,7 @@ jobs:
         runs-on: ubuntu-latest
         services:
             postgres:
-                image: postgres:14
+                image: postgres:18
                 env:
                     POSTGRES_DB: gib_potato_test
                     POSTGRES_USER: gib_potato
@@ -35,7 +35,7 @@ jobs:
             - name: Setup PHP
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: '8.5'
+                  php-version: '8.6'
                   extensions: mbstring, intl
 
             - name: Run composer install

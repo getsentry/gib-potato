@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/getsentry/gib-potato/internal/dieterhttp"
 	"github.com/getsentry/gib-potato/internal/event"
@@ -206,36 +207,6 @@ func (h *Handler) EventsHandler(w http.ResponseWriter, r *http.Request, _ httpro
 				h.emitEventMetric(txn.Context(), "potal.event.forwarded", "reaction_added")
 				txn.Status = sentry.SpanStatusOK
 			}()
-		case *slackevents.ReactionRemovedEvent:
-			ctx := detachedContext(ctx)
-			go func() {
-				options := []sentry.SpanOption{
-					sentry.WithOpName("event.handler"),
-					sentry.WithTransactionSource(sentry.SourceTask),
-					sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
-				}
-				txn := sentry.StartTransaction(ctx, "EVENT reaction_removed", options...)
-				txn.SetData("event_type", "reaction_removed")
-				defer txn.Finish()
-
-				processedEvent := event.ProcessReactionRemovedEvent(txn.Context(), ev, h.slackClient)
-				if processedEvent == nil {
-					h.emitEventMetric(txn.Context(), "potal.event.skipped", "reaction_removed")
-					slog.DebugContext(txn.Context(), "event skipped", "event_type", "reaction_removed")
-					txn.Status = sentry.SpanStatusInternalError
-					return
-				}
-				err := h.potalClient.SendRequest(txn.Context(), processedEvent)
-				if err != nil {
-					h.emitEventMetric(txn.Context(), "potal.event.forward_error", "reaction_removed")
-					slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "reaction_removed", "error", err)
-					txn.Status = sentry.SpanStatusInternalError
-					return
-				}
-
-				h.emitEventMetric(txn.Context(), "potal.event.forwarded", "reaction_removed")
-				txn.Status = sentry.SpanStatusOK
-			}()
 		case *slackevents.AppMentionEvent:
 			ctx := detachedContext(ctx)
 			go func() {
@@ -359,6 +330,62 @@ func (h *Handler) SlashHandler(w http.ResponseWriter, r *http.Request, _ httprou
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
+	case "/gibtriage":
+		subcommand, _, _ := strings.Cut(s.Text, " ")
+		if subcommand == "add" {
+			_, err := h.slackClient.OpenView(s.TriggerID, getTriageModalView(s.ChannelID))
+			if err != nil {
+				slog.ErrorContext(ctx, "failed to open triage modal", "error", err)
+				transaction.Status = sentry.SpanStatusInternalError
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			break
+		}
+
+		// The edit modal is filled in by the backend
+		var viewID string
+		if subcommand == "edit" {
+			view, err := h.slackClient.OpenView(s.TriggerID, getLoadingModalView())
+			if err != nil {
+				slog.ErrorContext(ctx, "failed to open loading modal", "error", err)
+				transaction.Status = sentry.SpanStatusInternalError
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			viewID = view.ID
+		}
+
+		ctx := detachedContext(ctx)
+		go func() {
+			options := []sentry.SpanOption{
+				sentry.WithOpName("command.handler"),
+				sentry.WithTransactionSource(sentry.SourceTask),
+				sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
+			}
+			txn := sentry.StartTransaction(ctx, "COMMAND /gibtriage", options...)
+			txn.SetData("event_type", "gibtriage")
+			defer txn.Finish()
+
+			processedEvent := event.ProcessSlashCommand(txn.Context(), s)
+			if processedEvent == nil {
+				h.emitEventMetric(txn.Context(), "potal.event.skipped", "slash_command")
+				slog.DebugContext(txn.Context(), "event skipped", "event_type", "slash_command")
+				txn.Status = sentry.SpanStatusInternalError
+				return
+			}
+			processedEvent.ViewID = viewID
+			err := h.potalClient.SendRequest(txn.Context(), processedEvent)
+			if err != nil {
+				h.emitEventMetric(txn.Context(), "potal.event.forward_error", "slash_command")
+				slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "slash_command", "error", err)
+				txn.Status = sentry.SpanStatusInternalError
+				return
+			}
+
+			h.emitEventMetric(txn.Context(), "potal.event.forwarded", "slash_command")
+			txn.Status = sentry.SpanStatusOK
+		}()
 	case "/gibopinion":
 		ctx := detachedContext(ctx)
 		go func() {
@@ -417,6 +444,19 @@ func (h *Handler) InteractionsHandler(w http.ResponseWriter, r *http.Request, _ 
 
 	switch payload.Type {
 	case slack.InteractionTypeBlockActions:
+		// The triage edit modal is filled in by the backend
+		var viewID string
+		if payload.ActionCallback.BlockActions[0].ActionID == "triage-edit" {
+			view, err := h.slackClient.OpenView(payload.TriggerID, getLoadingModalView())
+			if err != nil {
+				slog.ErrorContext(ctx, "failed to open loading modal", "error", err)
+				transaction.Status = sentry.SpanStatusInternalError
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			viewID = view.ID
+		}
+
 		ctx := detachedContext(ctx)
 		go func() {
 			options := []sentry.SpanOption{
@@ -435,6 +475,7 @@ func (h *Handler) InteractionsHandler(w http.ResponseWriter, r *http.Request, _ 
 				txn.Status = sentry.SpanStatusInternalError
 				return
 			}
+			processedEvent.ViewID = viewID
 			err := h.potalClient.SendRequest(txn.Context(), processedEvent)
 			if err != nil {
 				h.emitEventMetric(txn.Context(), "potal.event.forward_error", "interaction_callback")
@@ -556,6 +597,60 @@ func getBirthdayModalView(channelID string) slack.ModalViewRequest {
 		Submit:          slack.NewTextBlockObject("plain_text", "Save", false, false),
 		Blocks: slack.Blocks{
 			BlockSet: []slack.Block{headerSection, monthInput, dayInput, hubInput},
+		},
+	}
+}
+
+func getTriageModalView(channelID string) slack.ModalViewRequest {
+	timeZoneOptions := []*slack.OptionBlockObject{
+		slack.NewOptionBlockObject("Europe/Vienna", slack.NewTextBlockObject("plain_text", "Vienna", false, false), nil),
+		slack.NewOptionBlockObject("America/Toronto", slack.NewTextBlockObject("plain_text", "Toronto", false, false), nil),
+		slack.NewOptionBlockObject("America/Los_Angeles", slack.NewTextBlockObject("plain_text", "San Francisco", false, false), nil),
+	}
+
+	headerSection := slack.NewSectionBlock(
+		slack.NewTextBlockObject("mrkdwn", "Weekly triage rotation for <#"+channelID+">.", false, false),
+		nil, nil,
+	)
+
+	membersSelect := slack.NewOptionsMultiSelectBlockElement(
+		slack.MultiOptTypeUser,
+		slack.NewTextBlockObject("plain_text", "Select people", false, false),
+		"members",
+	)
+	membersInput := slack.NewInputBlock("members", slack.NewTextBlockObject("plain_text", "Members", false, false), nil, membersSelect)
+
+	timeZoneSelect := slack.NewOptionsSelectBlockElement(
+		slack.OptTypeStatic,
+		slack.NewTextBlockObject("plain_text", "Select time zone", false, false),
+		"time_zone",
+		timeZoneOptions...,
+	)
+	timeZoneInput := slack.NewInputBlock("time_zone", slack.NewTextBlockObject("plain_text", "Time zone", false, false), nil, timeZoneSelect)
+
+	return slack.ModalViewRequest{
+		Type:            "modal",
+		CallbackID:      "triage_setup",
+		PrivateMetadata: channelID,
+		Title:           slack.NewTextBlockObject("plain_text", "Triage Rotation", false, false),
+		Submit:          slack.NewTextBlockObject("plain_text", "Save", false, false),
+		Blocks: slack.Blocks{
+			BlockSet: []slack.Block{headerSection, membersInput, timeZoneInput},
+		},
+	}
+}
+
+func getLoadingModalView() slack.ModalViewRequest {
+	loadingSection := slack.NewSectionBlock(
+		slack.NewTextBlockObject("mrkdwn", "Loading...", false, false),
+		nil, nil,
+	)
+
+	return slack.ModalViewRequest{
+		Type:  "modal",
+		Title: slack.NewTextBlockObject("plain_text", "Triage Rotation", false, false),
+		Blocks: slack.Blocks{
+			BlockSet: []slack.Block{loadingSection},
 		},
 	}
 }

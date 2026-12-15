@@ -10,9 +10,11 @@ import (
 type InteractionCallbackEvent struct {
 	Type              PotalEventType `json:"type"`
 	User              string         `json:"user"`
+	Channel           string         `json:"channel,omitempty"`
 	ActionID          string         `json:"action_id"`
 	ResponseURL       string         `json:"response_url"`
 	TriggerID         string         `json:"trigger_id,omitempty"`
+	ViewID            string         `json:"view_id,omitempty"`
 	Value             string         `json:"value,omitempty"`
 	SelectOptionValue string         `json:"select_option_value,omitempty"`
 }
@@ -37,6 +39,7 @@ func ProcessInteractionCallbackEvent(ctx context.Context, e slack.InteractionCal
 	interactionEvent := InteractionCallbackEvent{
 		Type:        interactionCallback,
 		User:        e.User.ID,
+		Channel:     e.Channel.ID,
 		ActionID:    e.ActionCallback.BlockActions[0].ActionID,
 		ResponseURL: e.ResponseURL,
 		TriggerID:   e.TriggerID,

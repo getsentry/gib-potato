@@ -1,4 +1,12 @@
 ARG GOVERSION=latest
+FROM golang:$GOVERSION AS potal-local
+
+RUN go install github.com/air-verse/air@latest
+
+WORKDIR /src
+
+CMD ["air"]
+
 FROM golang:$GOVERSION AS builder
 
 WORKDIR /src
