@@ -1,6 +1,7 @@
 <?php
 
 use App\Error\SentryErrorLogger;
+use App\Http\Session\DatabaseSession;
 use Cake\Cache\Engine\FileEngine;
 use Cake\Database\Connection;
 use Cake\Database\Driver\Postgres;
@@ -423,6 +424,9 @@ return [
     'Session' => [
         'cookie' => 'potato',
         'defaults' => 'database',
+        'handler' => [
+            'engine' => DatabaseSession::class,
+        ],
         'timeout' => 60 * 24 * 14, // 2 weeks
         'ini' => [
             'session.gc_maxlifetime' => 60 * 60 * 24 * 14, // 2 weeks
