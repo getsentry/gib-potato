@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c9efa6f31b336c237c63f0d1a0d5d517",
+    "content-hash": "033d442fca56374c07d4d7f8825ed5b5",
     "packages": [
         {
             "name": "cakephp/authentication",
@@ -5002,7 +5002,7 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.6.0"
+        "php": ">=8.6.1"
     },
     "platform-dev": {},
     "plugin-api-version": "2.9.0"
