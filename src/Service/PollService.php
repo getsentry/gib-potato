@@ -7,8 +7,9 @@ use App\Http\Client;
 use App\Http\SlackClient;
 use App\Model\Entity\Poll;
 use Cake\ORM\Locator\LocatorAwareTrait;
+use Sentry\State\IsolationScope;
 use function Sentry\captureMessage;
-use function Sentry\withScope;
+use function Sentry\withIsolationScope;
 
 class PollService
 {
@@ -59,7 +60,7 @@ class PollService
             $json = $response->getJson();
 
             if ($json['ok'] === false) {
-                withScope(function ($scope) use ($json, $blocks, $responseUrl): void {
+                withIsolationScope(function (IsolationScope $scope) use ($json, $blocks, $responseUrl): void {
                     $scope->setContext('Slack API', [
                         'blocks' => $blocks,
                         'slack_response' => $json,
@@ -86,7 +87,7 @@ class PollService
             $json = $response->getJson();
 
             if ($json['ok'] === false) {
-                withScope(function ($scope) use ($json, $responseUrl): void {
+                withIsolationScope(function (IsolationScope $scope) use ($json, $responseUrl): void {
                     $scope->setContext('Slack API', [
                         'slack_response' => $json,
                         'response_url' => $responseUrl,

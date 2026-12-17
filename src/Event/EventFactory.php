@@ -5,6 +5,8 @@ namespace App\Event;
 
 use Exception;
 use Sentry\SentrySdk;
+use Sentry\State\IsolationScope;
+use function Sentry\configureIsolationScope;
 
 class EventFactory
 {
@@ -21,11 +23,11 @@ class EventFactory
             throw new Exception('Empty event type');
         }
 
-        SentrySdk::getCurrentHub()->configureScope(function ($scope) use ($eventType): void {
+        configureIsolationScope(function (IsolationScope $scope) use ($eventType): void {
             $scope->setTag('event_type', $eventType);
         });
-        SentrySdk::getCurrentHub()->getTransaction()->setName(
-            SentrySdk::getCurrentHub()->getTransaction()->getName() . ' - ' . $eventType,
+        SentrySdk::getIsolationScope()->getTransaction()->setName(
+            SentrySdk::getIsolationScope()->getTransaction()->getName() . ' - ' . $eventType,
         );
 
         return match ($eventType) {

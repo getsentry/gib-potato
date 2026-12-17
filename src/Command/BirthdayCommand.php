@@ -43,7 +43,7 @@ class BirthdayCommand extends Command
 
         $transaction = startTransaction($transactionContext);
 
-        SentrySdk::getCurrentHub()->setSpan($transaction);
+        SentrySdk::getIsolationScope()->setSpan($transaction);
 
         try {
             withMonitor(
@@ -113,7 +113,7 @@ class BirthdayCommand extends Command
 
         $gibPotatoUserId = $usersTable->findBySlackUserId(env('POTATO_SLACK_USER_ID'))->first()->id;
 
-        $transaction = SentrySdk::getCurrentHub()->getSpan();
+        $transaction = SentrySdk::getIsolationScope()->getSpan();
 
         foreach ($users as $user) {
             $hubChannel = env('HUB_CHANNEL_' . strtoupper($user->hub));
@@ -127,7 +127,7 @@ class BirthdayCommand extends Command
                 ->setDescription('Celebrate birthday for ' . $user->slack_name);
             $span = $transaction->startChild($spanContext);
 
-            SentrySdk::getCurrentHub()->setSpan($span);
+            SentrySdk::getIsolationScope()->setSpan($span);
 
             try {
                 $message = $messagesTable->newEntity([
@@ -164,7 +164,7 @@ class BirthdayCommand extends Command
                 $span->finish();
             }
         }
-        SentrySdk::getCurrentHub()->setSpan($transaction);
+        SentrySdk::getIsolationScope()->setSpan($transaction);
 
         $io->success("\n[DONE]");
     }

@@ -39,7 +39,7 @@ class TriageCommand extends Command
 
         $transaction = startTransaction($transactionContext);
 
-        SentrySdk::getCurrentHub()->setSpan($transaction);
+        SentrySdk::getIsolationScope()->setSpan($transaction);
 
         try {
             withMonitor(
@@ -79,7 +79,7 @@ class TriageCommand extends Command
 
         $triageService = new TriageService();
 
-        $transaction = SentrySdk::getCurrentHub()->getSpan();
+        $transaction = SentrySdk::getIsolationScope()->getSpan();
 
         foreach ($rotations as $rotation) {
             $localNow = new Chronos(timezone: $rotation->time_zone);
@@ -92,7 +92,7 @@ class TriageCommand extends Command
                 ->setDescription('Assign triage for ' . $rotation->slack_channel_id);
             $span = $transaction->startChild($spanContext);
 
-            SentrySdk::getCurrentHub()->setSpan($span);
+            SentrySdk::getIsolationScope()->setSpan($span);
 
             try {
                 $error = $triageService->assignWeek($rotation, $triageService->getCurrentWeekStart($rotation));
@@ -110,7 +110,7 @@ class TriageCommand extends Command
                 $span->finish();
             }
         }
-        SentrySdk::getCurrentHub()->setSpan($transaction);
+        SentrySdk::getIsolationScope()->setSpan($transaction);
 
         $io->success("\n[DONE]");
     }

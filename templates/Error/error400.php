@@ -40,9 +40,9 @@ endif;
         <h1 class="text-2xl font-semibold">
             404 | Not Found
         </h1>
-        <?php if (SentrySdk::getCurrentHub()->getLastEventId() !== null): ?>
+        <?php if (SentrySdk::getLastEventId() !== null): ?>
             <p class="mt-4 text-sm text-gray-600">
-                <?= SentrySdk::getCurrentHub()->getLastEventId(); ?>
+                <?= SentrySdk::getLastEventId(); ?>
             </p>
         <?php endif; ?>
     </div>

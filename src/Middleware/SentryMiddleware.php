@@ -15,8 +15,8 @@ use Sentry\Tracing\TransactionContext;
 use Sentry\Tracing\TransactionSource;
 use function microtime;
 use function Sentry\logger;
+use function Sentry\metrics;
 use function Sentry\startTransaction;
-use function Sentry\trace_metrics;
 
 /**
  * Sentry middleware
@@ -50,20 +50,20 @@ class SentryMiddleware implements MiddlewareInterface
 
         $transaction = startTransaction($transactionContext);
 
-        SentrySdk::getCurrentHub()->setSpan($transaction);
+        SentrySdk::getIsolationScope()->setSpan($transaction);
 
         $spanContext = SpanContext::make()
             ->setOp('middleware.handle');
         $span = $transaction->startChild($spanContext);
 
-        SentrySdk::getCurrentHub()->setSpan($span);
+        SentrySdk::getIsolationScope()->setSpan($span);
 
         $response = $handler->handle($request);
 
         $span->setHttpStatus($response->getStatusCode())
             ->finish();
 
-        SentrySdk::getCurrentHub()->setSpan($transaction);
+        SentrySdk::getIsolationScope()->setSpan($transaction);
 
         // We don't want to trace 404 responses as they are not relevant.
         if ($response->getStatusCode() === 404) {
@@ -75,7 +75,7 @@ class SentryMiddleware implements MiddlewareInterface
                     'gibpotato.gcp.mem_peak_usage' => memory_get_peak_usage(false),
                 ]);
 
-                trace_metrics()->distribution(
+                metrics()->distribution(
                     'gcp.mem_peak_usage',
                     (float)memory_get_peak_usage(false),
                 );
@@ -86,7 +86,7 @@ class SentryMiddleware implements MiddlewareInterface
             function (Event $event) use ($transaction): void {
                 $transaction->finish();
                 logger()->flush();
-                trace_metrics()->flush();
+                metrics()->flush();
             },
         );
 
