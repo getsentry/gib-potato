@@ -1,7 +1,7 @@
-github.com/getsentry/sentry-go v1.0.0-beta.1 h1:3LpRvofDPc32SUb2TIPL8hkM9EotXE4Jtwf6i3+BiLY=
-github.com/getsentry/sentry-go v1.0.0-beta.1/go.mod h1:ErOODDna3B6s//eVaTnvoLJbT0+nToygHQIqXRVtzhc=
-github.com/getsentry/sentry-go/slog v1.0.0-beta.1 h1:YZy9j/86Ppn0sd6OFNFZ5kHwEkhI0US5u0o+p38SS/M=
-github.com/getsentry/sentry-go/slog v1.0.0-beta.1/go.mod h1:47KRMEgffVsRTW5YP44fTeJX+Cy9FJdmMYyJ0me41Sc=
+github.com/getsentry/sentry-go v1.0.0-beta.2 h1:N65m0FXoJBZ2yj7qZWIwoRRiKdfIhQ0G02C+Eez5ZmI=
+github.com/getsentry/sentry-go v1.0.0-beta.2/go.mod h1:ErOODDna3B6s//eVaTnvoLJbT0+nToygHQIqXRVtzhc=
+github.com/getsentry/sentry-go/slog v1.0.0-beta.2 h1:cyiEwkaQZpX+fOhQAI4XWPo4mEbcN2BhLlZJzpM/yH8=
+github.com/getsentry/sentry-go/slog v1.0.0-beta.2/go.mod h1:TpV46BsEzbXodEMv/p8bM5BWSUUWz3f2EMh7wxFcKQs=
 github.com/go-errors/errors v1.4.2 h1:J6MZopCL4uSllY1OfXM374weqZFFItUbrImctkmUxIA=
 github.com/go-errors/errors v1.4.2/go.mod h1:sIVyrIiJhuEF+Pj9Ebtd6P/rEYROXFi3BopGUQ5a5Og=
 github.com/go-test/deep v1.1.2 h1:JUuyv17rKrqYfLFnP9A4Yh6hw0635ugB93bMg2bwuDQ=
