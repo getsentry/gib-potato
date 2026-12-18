@@ -19,6 +19,12 @@ func TestMessageAmount(t *testing.T) {
 		{":potato::potato::potato::potato::potato:", 5},
 		{":banana:", 0},
 		{"potato", 0},
+		// Potatoes inside inline code or code blocks are not given
+		{"`:potato:`", 0},
+		{"```:potato:```", 0},
+		{"```\n:potato:\n```", 0},
+		{"<@U111> your `:potato:` have been added", 0},
+		{":potato: try `:potato:`", 1},
 	}
 
 	for _, test := range tests {
