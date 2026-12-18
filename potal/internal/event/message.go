@@ -36,10 +36,8 @@ func (e MessageEvent) isValid() bool {
 }
 
 func ProcessMessageEvent(ctx context.Context, e *slackevents.MessageEvent, sc *slack.Client) *MessageEvent {
-	hub := sentry.GetHubFromContext(ctx)
-	txn := sentry.TransactionFromContext(ctx)
-
-	span := txn.StartChild("event.process", sentry.WithDescription("Process Message Event"))
+	scope := sentry.ScopeFromContext(ctx)
+	ctx, span := sentry.StartSpan(ctx, "Process Message Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
 	messageEvent := MessageEvent{
@@ -61,8 +59,7 @@ func ProcessMessageEvent(ctx context.Context, e *slackevents.MessageEvent, sc *s
 		return nil
 	}
 
-	permalinkSpan := span.StartChild("http.client")
-	permalinkSpan.Description = "GET https://slack.com/api/chat.getPermalink "
+	_, permalinkSpan := sentry.StartSpan(ctx, "GET https://slack.com/api/chat.getPermalink", sentry.WithOpName("http.client"))
 
 	// Get the permalink for the message
 	permalink, err := sc.GetPermalink(&slack.PermalinkParameters{
@@ -71,7 +68,7 @@ func ProcessMessageEvent(ctx context.Context, e *slackevents.MessageEvent, sc *s
 	})
 	if err != nil {
 		permalinkSpan.Status = sentry.SpanStatusInternalError
-		hub.CaptureException(err)
+		sentry.CaptureError(ctx, err)
 		slog.ErrorContext(ctx, "failed to get permalink", "error", err, "channel", e.Channel)
 	} else {
 		permalinkSpan.Status = sentry.SpanStatusOK
@@ -81,8 +78,8 @@ func ProcessMessageEvent(ctx context.Context, e *slackevents.MessageEvent, sc *s
 	messageEvent.Permalink = permalink
 	messageEvent.Text = utils.ScrubText(messageEvent.Text)
 
-	hub.Scope().SetContext("event", sentry.Context{"data": messageEvent})
-	hub.Scope().SetTag("event_type", message.String())
+	scope.SetContext("event", sentry.Context{"data": messageEvent})
+	scope.SetTag("event_type", message.String())
 
 	return &messageEvent
 }

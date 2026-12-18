@@ -23,8 +23,7 @@ func main() {
 		Release:          os.Getenv("RELEASE"),
 		Environment:      os.Getenv("ENVIRONMENT"),
 		AttachStacktrace: true,
-		EnableTracing:    true,
-		TracesSampleRate: 1.0,
+		TracesSampleRate: new(1.0),
 		DataCollection: &sentry.DataCollection{
 			HTTPBodies: []sentry.BodyType{},
 		},
@@ -34,7 +33,11 @@ func main() {
 	}
 	// Flush buffered events before the program terminates.
 	// Set the timeout to the maximum duration the program can afford to wait.
-	defer sentry.Flush(2 * time.Second)
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		sentry.Flush(ctx)
+	}()
 
 	sentryHandler := sentryhttp.New(sentryhttp.Options{
 		Repanic: true,
@@ -71,7 +74,7 @@ func main() {
 	slog.Info("server starting", "port", 3000)
 	httpErr := http.ListenAndServe(":3000", sentryHandler.Handle(router))
 	if httpErr != nil {
-		sentry.CaptureException(httpErr)
+		sentry.CaptureError(context.Background(), httpErr)
 		slog.Error("server failed", "error", httpErr)
 		os.Exit(1)
 	}
