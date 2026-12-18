@@ -7,8 +7,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Sentry\SentrySdk;
-use Sentry\State\Scope;
+use Sentry\State\IsolationScope;
+use function Sentry\configureIsolationScope;
 
 /**
  * SentryUser middleware
@@ -27,7 +27,7 @@ class SentryUserMiddleware implements MiddlewareInterface
         $user = $request->getAttribute('identity');
 
         if ($user) {
-            SentrySdk::getCurrentHub()->configureScope(function (Scope $scope) use ($user): void {
+            configureIsolationScope(function (IsolationScope $scope) use ($user): void {
                 $scope->setUser([
                     'id' => $user->id,
                     'username' => $user->slack_name,

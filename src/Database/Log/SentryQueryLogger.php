@@ -20,7 +20,7 @@ class SentryQueryLogger extends AbstractLogger
      */
     public function log($level, string|Stringable $message, array $context = []): void
     {
-        $parentSpan = SentrySdk::getCurrentHub()->getSpan();
+        $parentSpan = SentrySdk::getIsolationScope()->getSpan();
 
         if ($parentSpan === null) {
             return;
@@ -67,11 +67,11 @@ class SentryQueryLogger extends AbstractLogger
      */
     private function pushSpan(Span $span): void
     {
-        $hub = SentrySdk::getCurrentHub();
+        $scope = SentrySdk::getIsolationScope();
 
-        $this->parentSpanStack[] = $hub->getSpan();
+        $this->parentSpanStack[] = $scope->getSpan();
 
-        $hub->setSpan($span);
+        $scope->setSpan($span);
 
         $this->currentSpanStack[] = $span;
     }
@@ -87,7 +87,7 @@ class SentryQueryLogger extends AbstractLogger
 
         $parent = array_pop($this->parentSpanStack);
 
-        SentrySdk::getCurrentHub()->setSpan($parent);
+        SentrySdk::getIsolationScope()->setSpan($parent);
 
         return array_pop($this->currentSpanStack);
     }

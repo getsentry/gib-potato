@@ -46,7 +46,7 @@ class TooGoodToGoCommand extends Command
 
         $transaction = startTransaction($transactionContext);
 
-        SentrySdk::getCurrentHub()->setSpan($transaction);
+        SentrySdk::getIsolationScope()->setSpan($transaction);
 
         try {
             withMonitor(
@@ -98,7 +98,7 @@ class TooGoodToGoCommand extends Command
             ])
             ->all();
 
-        $transaction = SentrySdk::getCurrentHub()->getSpan();
+        $transaction = SentrySdk::getIsolationScope()->getSpan();
 
         foreach ($users as $user) {
             if (
@@ -116,7 +116,7 @@ class TooGoodToGoCommand extends Command
                 ->setDescription('Send notification');
             $span = $transaction->startChild($spanContext);
 
-            SentrySdk::getCurrentHub()->setSpan($span);
+            SentrySdk::getIsolationScope()->setSpan($span);
 
             try {
                 $message = 'Hallo, just letting you know that you have *' . $user->potatoLeftToday()
@@ -137,7 +137,7 @@ class TooGoodToGoCommand extends Command
                 $span->finish();
             }
         }
-        SentrySdk::getCurrentHub()->setSpan($transaction);
+        SentrySdk::getIsolationScope()->setSpan($transaction);
 
         $io->success("\n[DONE]");
     }
