@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase;
 
+use ArrayObject;
 use Cake\Http\TestSuite\HttpClientTrait;
 use Cake\ORM\Locator\LocatorAwareTrait;
 
@@ -80,6 +81,49 @@ trait FactoryTrait
                 'ok' => true,
             ])),
         );
+    }
+
+    public function mockSlackClientPostEphemeral(): void
+    {
+        $this->mockClientPost(
+            'https://slack.com/api/chat.postEphemeral',
+            $this->newClientResponse(200, [], json_encode([
+                'ok' => true,
+            ])),
+        );
+    }
+
+    public function mockSlackClientGetUserGroups(array $userGroups): void
+    {
+        $this->mockClientGet(
+            'https://slack.com/api/usergroups.list',
+            $this->newClientResponse(200, [], json_encode([
+                'ok' => true,
+                'usergroups' => $userGroups,
+            ])),
+        );
+    }
+
+    /**
+     * @return \ArrayObject<int, array> The bodies of the requests, filled in as they are sent.
+     */
+    public function mockSlackClientUpdateUserGroupMembers(): ArrayObject
+    {
+        $requests = new ArrayObject();
+        $this->mockClientPost(
+            'https://slack.com/api/usergroups.users.update',
+            $this->newClientResponse(200, [], json_encode([
+                'ok' => true,
+            ])),
+            ['match' => function ($request) use ($requests): bool {
+                parse_str((string)$request->getBody(), $body);
+                $requests[] = $body;
+
+                return true;
+            }],
+        );
+
+        return $requests;
     }
 
     public function mockSlackClientPublishView(): void

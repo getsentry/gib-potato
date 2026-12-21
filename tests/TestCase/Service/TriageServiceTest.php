@@ -81,6 +81,87 @@ class TriageServiceTest extends TestCase
         }
     }
 
+    public function testAssignWeekUpdatesUserGroup(): void
+    {
+        $this->mockSlackClientPostMessage();
+        $this->mockSlackClientGetConversation();
+        $this->mockSlackClientSetTopic();
+        $userGroupRequests = $this->mockSlackClientUpdateUserGroupMembers();
+        $this->mockClientPost(
+            'https://oauth2.googleapis.com/token',
+            $this->newClientResponse(200, [], json_encode(['access_token' => 'access-token'])),
+        );
+        $this->mockClientGet(
+            'https://www.googleapis.com/calendar/v3/calendars/primary/events/*',
+            $this->newClientResponse(200, [], json_encode(['items' => []])),
+        );
+
+        $rotationsTable = $this->fetchTable('TriageRotations');
+        $rotationsTable->updateAll(['slack_usergroup_id' => 'S123'], ['id' => 1]);
+
+        $weekStart = new Date('2026-11-02');
+        Chronos::setTestNow(new Chronos('2026-11-02 09:00:00', 'Europe/Vienna'));
+
+        $triageService = new TriageService();
+        $this->assertNull($triageService->assignWeek($rotationsTable->get(1), $weekStart));
+
+        $assignment = $this->fetchTable('TriageAssignments')->find()
+            ->where(['triage_rotation_id' => 1, 'week_start' => $weekStart])
+            ->contain('Users')
+            ->firstOrFail();
+
+        $this->assertSame(
+            [['usergroup' => 'S123', 'users' => $assignment->user->slack_user_id]],
+            $userGroupRequests->getArrayCopy(),
+        );
+    }
+
+    public function testUpdateRotationSetsUserGroup(): void
+    {
+        $this->mockSlackClientPostEphemeral();
+        $this->mockSlackClientGetUserGroups([
+            ['id' => 'S999', 'handle' => 'other-team'],
+            ['id' => 'S123', 'handle' => 'team-triage'],
+        ]);
+        $userGroupRequests = $this->mockSlackClientUpdateUserGroupMembers();
+
+        // U1111 is on triage the week of 2026-08-03
+        Chronos::setTestNow(new Chronos('2026-08-05 12:00:00', 'Europe/Vienna'));
+
+        $triageService = new TriageService();
+        $triageService->updateRotation(
+            slackChannelId: 'C123',
+            slackUserId: 'U1111',
+            memberSlackUserIds: ['U1111', 'U2222', 'U3333', 'U4444'],
+            timeZone: 'Europe/Vienna',
+            userGroupHandle: '@team-triage',
+        );
+
+        $this->assertSame('S123', $this->fetchTable('TriageRotations')->get(1)->slack_usergroup_id);
+        $this->assertSame([['usergroup' => 'S123', 'users' => 'U1111']], $userGroupRequests->getArrayCopy());
+    }
+
+    public function testUpdateRotationWithUnknownUserGroup(): void
+    {
+        $this->mockSlackClientPostEphemeral();
+        $this->mockSlackClientGetUserGroups([
+            ['id' => 'S999', 'handle' => 'other-team'],
+        ]);
+        $userGroupRequests = $this->mockSlackClientUpdateUserGroupMembers();
+
+        $triageService = new TriageService();
+        $triageService->updateRotation('C123', 'U1111', ['U1111'], 'America/Toronto', 'team-triage');
+
+        $rotation = $this->fetchTable('TriageRotations')->get(1);
+        $this->assertNull($rotation->slack_usergroup_id);
+        $this->assertSame('Europe/Vienna', $rotation->time_zone);
+        $memberCount = $this->fetchTable('TriageRotationMembers')->find()
+            ->where(['triage_rotation_id' => 1])
+            ->count();
+        $this->assertSame(4, $memberCount);
+        $this->assertSame([], $userGroupRequests->getArrayCopy());
+    }
+
     public function testAssignYear(): void
     {
         // Four members from the start of the year, one joins in May, one leaves in July, one joins in September

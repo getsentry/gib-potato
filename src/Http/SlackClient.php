@@ -298,6 +298,55 @@ class SlackClient
     }
 
     /**
+     * @return array
+     * @see https://api.slack.com/methods/usergroups.list
+     */
+    public function getUserGroups(): array
+    {
+        $response = $this->client->get('usergroups.list');
+
+        if ($response->isSuccess()) {
+            $json = $response->getJson();
+
+            if ($json['ok'] === true) {
+                return $json['usergroups'];
+            } else {
+                logger()->warn('Slack API error: https://api.slack.com/methods/usergroups.list', attributes: [
+                    'slack_response' => $json,
+                ]);
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param string $userGroup The Slack user group ID.
+     * @param array<string> $users The Slack user IDs that replace the group's members.
+     * @return void
+     * @see https://api.slack.com/methods/usergroups.users.update
+     */
+    public function updateUserGroupMembers(string $userGroup, array $users): void
+    {
+        $response = $this->client->post('usergroups.users.update', [
+            'usergroup' => $userGroup,
+            'users' => implode(',', $users),
+        ]);
+
+        if ($response->isSuccess()) {
+            $json = $response->getJson();
+
+            if ($json['ok'] === false) {
+                logger()->warn('Slack API error: https://api.slack.com/methods/usergroups.users.update', attributes: [
+                    'usergroup' => $userGroup,
+                    'users' => $users,
+                    'slack_response' => $json,
+                ]);
+            }
+        }
+    }
+
+    /**
      * @param string $channel The channel to unfurl the links in.
      * @param string $timestamp The timestamp of the message to unfurl the links in.
      * @param array $unfurls The unfurls to send.

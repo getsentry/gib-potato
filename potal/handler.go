@@ -628,6 +628,18 @@ func getTriageModalView(channelID string) slack.ModalViewRequest {
 	)
 	timeZoneInput := slack.NewInputBlock("time_zone", slack.NewTextBlockObject("plain_text", "Time zone", false, false), nil, timeZoneSelect)
 
+	userGroupText := slack.NewPlainTextInputBlockElement(
+		slack.NewTextBlockObject("plain_text", "@team-triage", false, false),
+		"user_group",
+	)
+	userGroupInput := slack.NewInputBlock(
+		"user_group",
+		slack.NewTextBlockObject("plain_text", "User group", false, false),
+		slack.NewTextBlockObject("plain_text", "The members of this Slack user group are replaced with whoever is on triage.", false, false),
+		userGroupText,
+	)
+	userGroupInput.Optional = true
+
 	return slack.ModalViewRequest{
 		Type:            "modal",
 		CallbackID:      "triage_setup",
@@ -635,7 +647,7 @@ func getTriageModalView(channelID string) slack.ModalViewRequest {
 		Title:           slack.NewTextBlockObject("plain_text", "Triage Rotation", false, false),
 		Submit:          slack.NewTextBlockObject("plain_text", "Save", false, false),
 		Blocks: slack.Blocks{
-			BlockSet: []slack.Block{headerSection, membersInput, timeZoneInput},
+			BlockSet: []slack.Block{headerSection, membersInput, timeZoneInput, userGroupInput},
 		},
 	}
 }

@@ -11,6 +11,7 @@ use Cake\ORM\Entity;
  * @property int $id
  * @property string $slack_channel_id
  * @property string $time_zone
+ * @property string|null $slack_usergroup_id
  * @property string $user_id
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
