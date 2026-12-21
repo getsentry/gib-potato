@@ -118,6 +118,7 @@ class ViewSubmissionEvent extends AbstractEvent
             slackUserId: $this->user,
             memberSlackUserIds: $this->values['members.members'] ?? [],
             timeZone: $this->values['time_zone.time_zone'] ?? '',
+            userGroupHandle: $this->values['user_group.user_group'] ?? '',
         );
     }
 
@@ -132,6 +133,7 @@ class ViewSubmissionEvent extends AbstractEvent
             slackUserId: $this->user,
             memberSlackUserIds: $this->values['members.members'] ?? [],
             timeZone: $this->values['time_zone.time_zone'] ?? '',
+            userGroupHandle: $this->values['user_group.user_group'] ?? '',
         );
     }
 }

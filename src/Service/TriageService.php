@@ -60,6 +60,7 @@ class TriageService
      * @param string $slackUserId The user who saved the modal.
      * @param array $memberSlackUserIds The selected members.
      * @param string $timeZone The selected time zone.
+     * @param string $userGroupHandle The handle of the Slack user group to keep in sync, empty for none.
      * @return void
      */
     public function createRotation(
@@ -67,6 +68,7 @@ class TriageService
         string $slackUserId,
         array $memberSlackUserIds,
         string $timeZone,
+        string $userGroupHandle,
     ): void {
         $createdBy = $this->userService->getOrCreateUser($slackUserId);
 
@@ -83,8 +85,19 @@ class TriageService
             return;
         }
 
+        $userGroupId = $this->findUserGroupId($userGroupHandle);
+        if ($userGroupId === false) {
+            $this->slackClient->postEphemeral(
+                channel: $slackChannelId,
+                user: $createdBy->slack_user_id,
+                text: $this->getUserGroupNotFoundError($userGroupHandle),
+            );
+
+            return;
+        }
+
         $members = $this->getOrCreateUsers($memberSlackUserIds);
-        $this->saveRotation($slackChannelId, $createdBy, $members, $timeZone);
+        $this->saveRotation($slackChannelId, $createdBy, $members, $timeZone, $userGroupId);
         $linkSent = $this->notifyAddedMembers($slackChannelId, $createdBy, $members);
 
         $message = 'The triage rotation for <#' . $slackChannelId . '> has been created. '
@@ -94,6 +107,9 @@ class TriageService
             $message .= ' All members have been notified to connect their Google Calendar.';
         }
         $message .= PHP_EOL . '*Members:* ' . $this->mentions($members);
+        if ($userGroupId !== null) {
+            $message .= PHP_EOL . '*User group:* <!subteam^' . $userGroupId . '>';
+        }
 
         $this->slackClient->postEphemeralBlocks(
             channel: $slackChannelId,
@@ -111,6 +127,7 @@ class TriageService
      * @param string $slackUserId The user who saved the modal.
      * @param array $memberSlackUserIds The selected members.
      * @param string $timeZone The selected time zone.
+     * @param string $userGroupHandle The handle of the Slack user group to keep in sync, empty for none.
      * @return void
      */
     public function updateRotation(
@@ -118,6 +135,7 @@ class TriageService
         string $slackUserId,
         array $memberSlackUserIds,
         string $timeZone,
+        string $userGroupHandle,
     ): void {
         $rotation = $this->getRotation($slackChannelId);
 
@@ -132,18 +150,40 @@ class TriageService
             return;
         }
 
+        $userGroupId = $this->findUserGroupId($userGroupHandle);
+        if ($userGroupId === false) {
+            $this->slackClient->postEphemeral(
+                channel: $slackChannelId,
+                user: $slackUserId,
+                text: $this->getUserGroupNotFoundError($userGroupHandle),
+            );
+
+            return;
+        }
+
         $members = $this->getOrCreateUsers($memberSlackUserIds);
         $addedMembers = $this->updateMembers($rotation, $members);
         $this->notifyAddedMembers($slackChannelId, $rotation->user, $addedMembers);
 
+        $previousUserGroupId = $rotation->slack_usergroup_id;
         $rotation = $this->TriageRotations->patchEntity($rotation, [
             'time_zone' => $timeZone,
+            'slack_usergroup_id' => $userGroupId,
         ], [
             'accessibleFields' => [
                 'time_zone' => true,
+                'slack_usergroup_id' => true,
             ],
         ]);
         $this->TriageRotations->saveOrFail($rotation);
+
+        // Fill a newly set user group with whoever is on triage right now
+        if ($userGroupId !== $previousUserGroupId) {
+            $assignment = $this->getAssignment($rotation, $this->getCurrentWeekStart($rotation));
+            if ($assignment !== null) {
+                $this->updateUserGroup($rotation, $assignment->user);
+            }
+        }
 
         $this->slackClient->postEphemeral(
             channel: $slackChannelId,
@@ -536,10 +576,16 @@ class TriageService
      * @param \App\Model\Entity\User $createdBy The user who created the rotation.
      * @param array $members The members.
      * @param string $timeZone The time zone.
+     * @param string|null $userGroupId The Slack user group to keep in sync.
      * @return void
      */
-    protected function saveRotation(string $slackChannelId, User $createdBy, array $members, string $timeZone): void
-    {
+    protected function saveRotation(
+        string $slackChannelId,
+        User $createdBy,
+        array $members,
+        string $timeZone,
+        ?string $userGroupId,
+    ): void {
         $rotationMembers = [];
         foreach ($members as $member) {
             $rotationMembers[] = ['user_id' => $member->id];
@@ -548,12 +594,14 @@ class TriageService
         $rotation = $this->TriageRotations->newEntity([
             'slack_channel_id' => $slackChannelId,
             'time_zone' => $timeZone,
+            'slack_usergroup_id' => $userGroupId,
             'user_id' => $createdBy->id,
             'triage_rotation_members' => $rotationMembers,
         ], [
             'accessibleFields' => [
                 'slack_channel_id' => true,
                 'time_zone' => true,
+                'slack_usergroup_id' => true,
                 'user_id' => true,
                 'triage_rotation_members' => true,
             ],
@@ -634,6 +682,7 @@ class TriageService
         $this->TriageAssignments->saveOrFail($assignment);
 
         $this->updateTopic($rotation, $user);
+        $this->updateUserGroup($rotation, $user);
         $this->slackClient->postMessage(
             channel: $user->slack_user_id,
             text: 'You\'re on triage in <#' . $rotation->slack_channel_id . '> this week. :rotating_light:',
@@ -706,6 +755,52 @@ class TriageService
     }
 
     /**
+     * @param \App\Model\Entity\TriageRotation $rotation The rotation.
+     * @param \App\Model\Entity\User $user The user on triage.
+     * @return void
+     */
+    protected function updateUserGroup(TriageRotation $rotation, User $user): void
+    {
+        if ($rotation->slack_usergroup_id === null) {
+            return;
+        }
+
+        $this->slackClient->updateUserGroupMembers(
+            userGroup: $rotation->slack_usergroup_id,
+            users: [$user->slack_user_id],
+        );
+    }
+
+    /**
+     * @param string $handle The user group handle, with or without the leading @.
+     * @return string|false|null The user group ID, null if no handle was given, false if no user group has the handle.
+     */
+    protected function findUserGroupId(string $handle): string|false|null
+    {
+        $handle = ltrim(trim($handle), '@');
+        if ($handle === '') {
+            return null;
+        }
+
+        foreach ($this->slackClient->getUserGroups() as $userGroup) {
+            if ($userGroup['handle'] === $handle) {
+                return $userGroup['id'];
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param string $handle The user group handle that was not found.
+     * @return string
+     */
+    protected function getUserGroupNotFoundError(string $handle): string
+    {
+        return 'I couldn\'t find the user group `' . trim($handle) . '`. Nothing was saved.';
+    }
+
+    /**
      * @param string $responseUrl The response URL.
      * @param array $data The message data.
      * @return void
@@ -754,6 +849,9 @@ class TriageService
         $message = '*Triage rotation for <#' . $rotation->slack_channel_id . '>*' . PHP_EOL;
         $message .= '*On triage:* ' . $onTriage . PHP_EOL;
         $message .= '*Members:* ' . $this->mentions($members) . PHP_EOL;
+        if ($rotation->slack_usergroup_id !== null) {
+            $message .= '*User group:* <!subteam^' . $rotation->slack_usergroup_id . '>' . PHP_EOL;
+        }
         if ($notConnected !== []) {
             $message .= '*Google Calendar not connected:* ' . $this->mentions($notConnected) . PHP_EOL;
         }
@@ -891,6 +989,19 @@ class TriageService
             ];
         }
 
+        $userGroupElement = [
+            'type' => 'plain_text_input',
+            'action_id' => 'user_group',
+            'placeholder' => [
+                'type' => 'plain_text',
+                'text' => '@team-triage',
+            ],
+        ];
+        $userGroupHandle = $this->getUserGroupHandle($rotation);
+        if ($userGroupHandle !== null) {
+            $userGroupElement['initial_value'] = $userGroupHandle;
+        }
+
         return [
             'type' => 'modal',
             'callback_id' => 'triage_edit',
@@ -949,8 +1060,41 @@ class TriageService
                         'initial_option' => $timeZoneOptions[$rotation->time_zone],
                     ],
                 ],
+                [
+                    'type' => 'input',
+                    'block_id' => 'user_group',
+                    'optional' => true,
+                    'label' => [
+                        'type' => 'plain_text',
+                        'text' => 'User group',
+                    ],
+                    'hint' => [
+                        'type' => 'plain_text',
+                        'text' => 'The members of this Slack user group are replaced with whoever is on triage.',
+                    ],
+                    'element' => $userGroupElement,
+                ],
             ],
         ];
+    }
+
+    /**
+     * @param \App\Model\Entity\TriageRotation $rotation The rotation.
+     * @return string|null The handle of the rotation's user group, null for none.
+     */
+    protected function getUserGroupHandle(TriageRotation $rotation): ?string
+    {
+        if ($rotation->slack_usergroup_id === null) {
+            return null;
+        }
+
+        foreach ($this->slackClient->getUserGroups() as $userGroup) {
+            if ($userGroup['id'] === $rotation->slack_usergroup_id) {
+                return '@' . $userGroup['handle'];
+            }
+        }
+
+        return null;
     }
 
     /**

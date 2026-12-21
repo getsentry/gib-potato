@@ -202,7 +202,7 @@ class SlashCommandEvent extends AbstractEvent
         $message .= '`help` - Show this help' . PHP_EOL;
         $message .= '`add` - Add a triage rotation to this channel' . PHP_EOL;
         $message .= '`status` - Show who\'s on triage and who\'s in the rotation' . PHP_EOL;
-        $message .= '`edit` - Change the members and time zone' . PHP_EOL;
+        $message .= '`edit` - Change the members, time zone and user group' . PHP_EOL;
         $message .= '`assign` - Pick someone else for this week' . PHP_EOL;
         $message .= '`assign @someone` - Put someone on triage this week' . PHP_EOL;
         $message .= '`remove` - Remove the triage rotation';
