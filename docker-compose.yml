@@ -10,6 +10,7 @@ services:
             - RELEASE
             - SECURITY_SALT
             - MAIN_DOMAIN
+            - APP_FULL_BASE_URL
             - DATABASE_HOST
             - DATABASE_USER
             - DATABASE_PASSWORD
