@@ -11,23 +11,23 @@
         "preview": "vp preview"
     },
     "dependencies": {
-        "@laravel/multiplex": "^0.4.5",
-        "@sentry/bundler-plugins": "^11.28.0",
-        "@sentry/vue": "^11.28.0",
+        "@laravel/multiplex": "^0.4.6",
+        "@sentry/bundler-plugins": "^11.29.0",
+        "@sentry/vue": "^11.29.0",
         "@tailwindcss/vite": "^4.3.5",
-        "axios": "^1.22.0",
+        "axios": "^1.23.0",
         "vue": "^3.5.48",
-        "vue-router": "^5.7.6",
+        "vue-router": "^5.7.7",
         "vue-select": "^4.0.0-beta.6",
         "vuex": "^4.1.0"
     },
     "devDependencies": {
         "@vitejs/plugin-vue": "^6.1.2",
-        "vite-plus": "1.11.1"
+        "vite-plus": "1.12.0"
     },
     "overrides": {
         "glob": "^14.0.3",
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
     },
     "devEngines": {
         "packageManager": {
