@@ -8,7 +8,7 @@ use Cake\Http\Response;
 /**
  * @property \Authentication\Controller\Component\AuthenticationComponent $Authentication
  */
-class CollectionController extends ApiController
+class PurchasesController extends ApiController
 {
     /**
      * @return \Cake\Http\Response
@@ -16,7 +16,7 @@ class CollectionController extends ApiController
     public function get(): Response
     {
         $purchasesTable = $this->fetchTable('Purchases');
-        $collection = $purchasesTable->find()
+        $purchases = $purchasesTable->find()
             ->where([
                 'OR' => [
                     [
@@ -35,6 +35,6 @@ class CollectionController extends ApiController
         return $this->response
             ->withStatus(200)
             ->withType('json')
-            ->withStringBody(json_encode($collection));
+            ->withStringBody(json_encode($purchases));
     }
 }

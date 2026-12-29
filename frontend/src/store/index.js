@@ -9,7 +9,7 @@ const store = createStore({
             user: null,
             users: [],
             products: [],
-            collection: [],
+            purchases: [],
             filter: {
                 range: helper.getRangeFilter(),
                 order: helper.getOrderFilter(),
@@ -21,7 +21,7 @@ const store = createStore({
         user: (state) => state.user,
         users: (state) => state.users,
         products: (state) => state.products,
-        collection: (state) => state.collection,
+        purchases: (state) => state.purchases,
         filter: (state) => state.filter,
         range: (state) => state.filter.range,
         order: (state) => state.filter.order,
@@ -63,10 +63,10 @@ const store = createStore({
                 console.error(error);
             }
         },
-        async getCollection({ commit }) {
+        async getPurchases({ commit }) {
             try {
-                const response = await api.get('collection');
-                commit('SET_COLLECTION', response.data);
+                const response = await api.get('purchases');
+                commit('SET_PURCHASES', response.data);
             } catch (error) {
                 console.error(error);
             }
@@ -115,8 +115,8 @@ const store = createStore({
         SET_PRODUCTS(state, products) {
             state.products = products;
         },
-        SET_COLLECTION(state, collection) {
-            state.collection = collection;
+        SET_PURCHASES(state, purchases) {
+            state.purchases = purchases;
         },
         TOGGLE_SENT_NOTIFICATIONS(state) {
             state.user.notifications.sent = !state.user.notifications.sent;

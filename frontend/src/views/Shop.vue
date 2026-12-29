@@ -289,7 +289,7 @@ async function purchase() {
 
         await store.dispatch('getUser');
         await store.dispatch('getProducts');
-        await store.dispatch('getCollection');
+        await store.dispatch('getPurchases');
     } catch (error) {
         console.log(error);
         modalError.value = error.response.data.error;
