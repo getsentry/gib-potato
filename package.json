@@ -26,7 +26,6 @@
         "vite-plus": "1.12.0"
     },
     "overrides": {
-        "glob": "^14.0.3",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
     },
     "devEngines": {
