@@ -104,12 +104,6 @@ images:
     - 'us-central1-docker.pkg.dev/$PROJECT_ID/backend/backend:latest'
     - 'us-central1-docker.pkg.dev/$PROJECT_ID/potal/potal:latest'
     - 'us-central1-docker.pkg.dev/$PROJECT_ID/shopato/shopato:latest'
-artifacts:
-    objects:
-        location: gs://gib-potato-assets/
-        paths:
-            - 'webroot/assets/*'
-            - 'webroot/.vite/manifest.json'
 availableSecrets:
     secretManager:
         - versionName: projects/841923001753/secrets/sentry_auth_token/versions/1

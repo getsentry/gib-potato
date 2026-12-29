@@ -50,19 +50,12 @@
     </div>
 </template>
 
-<script>
+<script setup>
 import { computed } from 'vue';
 import { useStore } from 'vuex';
 
-export default {
-    name: 'Purchases',
-    setup() {
-        const store = useStore();
+const store = useStore();
 
-        return {
-            user: computed(() => store.getters.user),
-            purchases: computed(() => store.getters.purchases),
-        };
-    },
-};
+const user = computed(() => store.getters.user);
+const purchases = computed(() => store.getters.purchases);
 </script>

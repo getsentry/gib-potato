@@ -1,36 +1,15 @@
 require_relative "boot"
 
-# require "rails/all"
-
 require "rails"
-
-# action_mailer/railtie
-# active_job/railtie
-# action_cable/engine
-# action_mailbox/engine
-# action_text/engine
-# active_storage/engine
-
-%w[
-  active_record/railtie
-  action_controller/railtie
-  action_view/railtie
-  rails/test_unit/railtie
-].each do |railtie|
-  begin # rubocop:disable Style/RedundantBegin
-    require railtie
-  rescue LoadError
-  end
-end
+require "active_model/railtie"
+require "active_record/railtie"
+require "action_controller/railtie"
+require "action_view/railtie"
+require "rails/test_unit/railtie"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
-
-# Load environment variables from .env file in development and test environments
-if Rails.env.development? || Rails.env.test?
-  require "dotenv/load"
-end
 
 module Shopato
   class Application < Rails::Application
