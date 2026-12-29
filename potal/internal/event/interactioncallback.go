@@ -25,10 +25,8 @@ func (e InteractionCallbackEvent) isValid() bool {
 }
 
 func ProcessInteractionCallbackEvent(ctx context.Context, e slack.InteractionCallback) *InteractionCallbackEvent {
-	hub := sentry.GetHubFromContext(ctx)
-	txn := sentry.TransactionFromContext(ctx)
-
-	span := txn.StartChild("event.process", sentry.WithDescription("Process InteractionCallback Event"))
+	scope := sentry.ScopeFromContext(ctx)
+	_, span := sentry.StartSpan(ctx, "Process InteractionCallback Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
 	if ok := e.ActionCallback.BlockActions[0].ActionID; ok == "" {
@@ -57,8 +55,8 @@ func ProcessInteractionCallbackEvent(ctx context.Context, e slack.InteractionCal
 	}
 	span.Status = sentry.SpanStatusOK
 
-	hub.Scope().SetContext("event", sentry.Context{"data": interactionEvent})
-	hub.Scope().SetTag("event_type", interactionCallback.String())
+	scope.SetContext("event", sentry.Context{"data": interactionEvent})
+	scope.SetTag("event_type", interactionCallback.String())
 
 	return &interactionEvent
 }

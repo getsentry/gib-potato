@@ -41,12 +41,11 @@ func (h *Handler) emitEventMetric(ctx context.Context, name string, eventType st
 	)
 }
 
-func cloneHubFromContext(ctx context.Context) *sentry.Hub {
-	hub := sentry.GetHubFromContext(ctx)
-	if hub == nil {
-		hub = sentry.CurrentHub()
-	}
-	return hub.Clone()
+// detachedContext forks the request scope onto a background context, so work in a
+// goroutine outlives the request and starts its own transaction.
+func detachedContext(ctx context.Context) context.Context {
+	ctx, _ = sentry.WithScope(sentry.ContextWithScope(context.Background(), sentry.ScopeFromContext(ctx)))
+	return ctx
 }
 
 func DefaultHandler(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {
@@ -120,195 +119,183 @@ func (h *Handler) EventsHandler(w http.ResponseWriter, r *http.Request, _ httpro
 			switch ev.ChannelType {
 			case "im":
 				// Handle direct messages to the bot separately
-				hub := cloneHubFromContext(ctx)
+				ctx := detachedContext(ctx)
 				go func() {
-					ctx := sentry.SetHubOnContext(context.Background(), hub)
-
 					options := []sentry.SpanOption{
 						sentry.WithOpName("event.handler"),
 						sentry.WithTransactionSource(sentry.SourceTask),
 						sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
 					}
-					txn := sentry.StartTransaction(ctx, "EVENT direct_message", options...)
+					ctx, txn := sentry.StartSpan(ctx, "EVENT direct_message", options...)
 					txn.SetData("event_type", "direct_message")
 					defer txn.Finish()
 
-					processedEvent := event.ProcessDirectMessageEvent(txn.Context(), ev)
+					processedEvent := event.ProcessDirectMessageEvent(ctx, ev)
 					if processedEvent == nil {
-						h.emitEventMetric(txn.Context(), "potal.event.skipped", "direct_message")
-						slog.DebugContext(txn.Context(), "event skipped", "event_type", "direct_message")
+						h.emitEventMetric(ctx, "potal.event.skipped", "direct_message")
+						slog.DebugContext(ctx, "event skipped", "event_type", "direct_message")
 						return
 					}
-					err := h.potalClient.SendRequest(txn.Context(), processedEvent)
+					err := h.potalClient.SendRequest(ctx, processedEvent)
 					if err != nil {
-						h.emitEventMetric(txn.Context(), "potal.event.forward_error", "direct_message")
-						slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "direct_message", "error", err)
+						h.emitEventMetric(ctx, "potal.event.forward_error", "direct_message")
+						slog.ErrorContext(ctx, "failed to forward event", "event_type", "direct_message", "error", err)
 						txn.Status = sentry.SpanStatusInternalError
 						return
 					}
 
-					h.emitEventMetric(txn.Context(), "potal.event.forwarded", "direct_message")
+					h.emitEventMetric(ctx, "potal.event.forwarded", "direct_message")
 					txn.Status = sentry.SpanStatusOK
 				}()
 			default:
-				hub := cloneHubFromContext(ctx)
+				ctx := detachedContext(ctx)
 				go func() {
-					ctx := sentry.SetHubOnContext(context.Background(), hub)
-
 					options := []sentry.SpanOption{
 						sentry.WithOpName("event.handler"),
 						sentry.WithTransactionSource(sentry.SourceTask),
 						sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
 					}
-					txn := sentry.StartTransaction(ctx, "EVENT message", options...)
+					ctx, txn := sentry.StartSpan(ctx, "EVENT message", options...)
 					txn.SetData("event_type", "message")
 					defer txn.Finish()
 
-					processedEvent := event.ProcessMessageEvent(txn.Context(), ev, h.slackClient)
+					processedEvent := event.ProcessMessageEvent(ctx, ev, h.slackClient)
 					if processedEvent == nil {
-						h.emitEventMetric(txn.Context(), "potal.event.skipped", "message")
-						slog.DebugContext(txn.Context(), "event skipped", "event_type", "message")
+						h.emitEventMetric(ctx, "potal.event.skipped", "message")
+						slog.DebugContext(ctx, "event skipped", "event_type", "message")
 						return
 					}
-					err := h.potalClient.SendRequest(txn.Context(), processedEvent)
+					err := h.potalClient.SendRequest(ctx, processedEvent)
 					if err != nil {
-						h.emitEventMetric(txn.Context(), "potal.event.forward_error", "message")
-						slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "message", "error", err)
+						h.emitEventMetric(ctx, "potal.event.forward_error", "message")
+						slog.ErrorContext(ctx, "failed to forward event", "event_type", "message", "error", err)
 						txn.Status = sentry.SpanStatusInternalError
 						return
 					}
 
-					h.emitEventMetric(txn.Context(), "potal.event.forwarded", "message")
+					h.emitEventMetric(ctx, "potal.event.forwarded", "message")
 					txn.Status = sentry.SpanStatusOK
 				}()
 			}
 		case *slackevents.ReactionAddedEvent:
-			hub := cloneHubFromContext(ctx)
+			ctx := detachedContext(ctx)
 			go func() {
-				ctx := sentry.SetHubOnContext(context.Background(), hub)
-
 				options := []sentry.SpanOption{
 					sentry.WithOpName("event.handler"),
 					sentry.WithTransactionSource(sentry.SourceTask),
 					sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
 				}
-				txn := sentry.StartTransaction(ctx, "EVENT reaction_added", options...)
+				ctx, txn := sentry.StartSpan(ctx, "EVENT reaction_added", options...)
 				txn.SetData("event_type", "reaction_added")
 				defer txn.Finish()
 
-				processedEvent := event.ProcessReactionEvent(txn.Context(), ev, h.slackClient)
+				processedEvent := event.ProcessReactionEvent(ctx, ev, h.slackClient)
 				if processedEvent == nil {
-					h.emitEventMetric(txn.Context(), "potal.event.skipped", "reaction_added")
-					slog.DebugContext(txn.Context(), "event skipped", "event_type", "reaction_added")
+					h.emitEventMetric(ctx, "potal.event.skipped", "reaction_added")
+					slog.DebugContext(ctx, "event skipped", "event_type", "reaction_added")
 					txn.Status = sentry.SpanStatusInternalError
 					return
 				}
-				err := h.potalClient.SendRequest(txn.Context(), processedEvent)
+				err := h.potalClient.SendRequest(ctx, processedEvent)
 				if err != nil {
-					h.emitEventMetric(txn.Context(), "potal.event.forward_error", "reaction_added")
-					slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "reaction_added", "error", err)
+					h.emitEventMetric(ctx, "potal.event.forward_error", "reaction_added")
+					slog.ErrorContext(ctx, "failed to forward event", "event_type", "reaction_added", "error", err)
 					txn.Status = sentry.SpanStatusInternalError
 					return
 				}
 
-				h.emitEventMetric(txn.Context(), "potal.event.forwarded", "reaction_added")
+				h.emitEventMetric(ctx, "potal.event.forwarded", "reaction_added")
 				txn.Status = sentry.SpanStatusOK
 			}()
 		case *slackevents.AppMentionEvent:
-			hub := cloneHubFromContext(ctx)
+			ctx := detachedContext(ctx)
 			go func() {
-				ctx := sentry.SetHubOnContext(context.Background(), hub)
-
 				options := []sentry.SpanOption{
 					sentry.WithOpName("event.handler"),
 					sentry.WithTransactionSource(sentry.SourceTask),
 					sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
 				}
-				txn := sentry.StartTransaction(ctx, "EVENT app_mention", options...)
+				ctx, txn := sentry.StartSpan(ctx, "EVENT app_mention", options...)
 				txn.SetData("event_type", "app_mention")
 				defer txn.Finish()
 
-				processedEvent := event.ProcessAppMentionEvent(txn.Context(), ev)
+				processedEvent := event.ProcessAppMentionEvent(ctx, ev)
 				if processedEvent == nil {
-					h.emitEventMetric(txn.Context(), "potal.event.skipped", "app_mention")
-					slog.DebugContext(txn.Context(), "event skipped", "event_type", "app_mention")
+					h.emitEventMetric(ctx, "potal.event.skipped", "app_mention")
+					slog.DebugContext(ctx, "event skipped", "event_type", "app_mention")
 					txn.Status = sentry.SpanStatusInternalError
 					return
 				}
-				err := h.dieterClient.SendRequest(txn.Context(), processedEvent)
+				err := h.dieterClient.SendRequest(ctx, processedEvent)
 				if err != nil {
-					h.emitEventMetric(txn.Context(), "potal.event.forward_error", "app_mention")
-					slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "app_mention", "error", err)
+					h.emitEventMetric(ctx, "potal.event.forward_error", "app_mention")
+					slog.ErrorContext(ctx, "failed to forward event", "event_type", "app_mention", "error", err)
 					txn.Status = sentry.SpanStatusInternalError
 					return
 				}
 
-				h.emitEventMetric(txn.Context(), "potal.event.forwarded", "app_mention")
+				h.emitEventMetric(ctx, "potal.event.forwarded", "app_mention")
 				txn.Status = sentry.SpanStatusOK
 			}()
 		case *slackevents.AppHomeOpenedEvent:
 			go event.ProcessAppHomeOpenedEvent(r.Context(), ev)
-			hub := cloneHubFromContext(ctx)
+			ctx := detachedContext(ctx)
 			go func() {
-				ctx := sentry.SetHubOnContext(context.Background(), hub)
-
 				options := []sentry.SpanOption{
 					sentry.WithOpName("event.handler"),
 					sentry.WithTransactionSource(sentry.SourceTask),
 					sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
 				}
-				txn := sentry.StartTransaction(ctx, "EVENT app_home_opened", options...)
+				ctx, txn := sentry.StartSpan(ctx, "EVENT app_home_opened", options...)
 				txn.SetData("event_type", "app_home_opened")
 				defer txn.Finish()
 
-				processedEvent := event.ProcessAppHomeOpenedEvent(txn.Context(), ev)
+				processedEvent := event.ProcessAppHomeOpenedEvent(ctx, ev)
 				if processedEvent == nil {
-					h.emitEventMetric(txn.Context(), "potal.event.skipped", "app_home_opened")
-					slog.DebugContext(txn.Context(), "event skipped", "event_type", "app_home_opened")
+					h.emitEventMetric(ctx, "potal.event.skipped", "app_home_opened")
+					slog.DebugContext(ctx, "event skipped", "event_type", "app_home_opened")
 					txn.Status = sentry.SpanStatusInternalError
 					return
 				}
-				err := h.potalClient.SendRequest(txn.Context(), processedEvent)
+				err := h.potalClient.SendRequest(ctx, processedEvent)
 				if err != nil {
-					h.emitEventMetric(txn.Context(), "potal.event.forward_error", "app_home_opened")
-					slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "app_home_opened", "error", err)
+					h.emitEventMetric(ctx, "potal.event.forward_error", "app_home_opened")
+					slog.ErrorContext(ctx, "failed to forward event", "event_type", "app_home_opened", "error", err)
 					txn.Status = sentry.SpanStatusInternalError
 					return
 				}
 
-				h.emitEventMetric(txn.Context(), "potal.event.forwarded", "app_home_opened")
+				h.emitEventMetric(ctx, "potal.event.forwarded", "app_home_opened")
 				txn.Status = sentry.SpanStatusOK
 			}()
 		case *slackevents.LinkSharedEvent:
 			go event.ProcessLinkSharedEvent(r.Context(), ev)
-			hub := cloneHubFromContext(ctx)
+			ctx := detachedContext(ctx)
 			go func() {
-				ctx := sentry.SetHubOnContext(context.Background(), hub)
-
 				options := []sentry.SpanOption{
 					sentry.WithOpName("event.handler"),
 					sentry.WithTransactionSource(sentry.SourceTask),
 					sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
 				}
-				txn := sentry.StartTransaction(ctx, "EVENT link_shared", options...)
+				ctx, txn := sentry.StartSpan(ctx, "EVENT link_shared", options...)
 				txn.SetData("event_type", "link_shared")
 				defer txn.Finish()
 
-				processedEvent := event.ProcessLinkSharedEvent(txn.Context(), ev)
+				processedEvent := event.ProcessLinkSharedEvent(ctx, ev)
 				if processedEvent == nil {
-					h.emitEventMetric(txn.Context(), "potal.event.skipped", "link_shared")
-					slog.DebugContext(txn.Context(), "event skipped", "event_type", "link_shared")
+					h.emitEventMetric(ctx, "potal.event.skipped", "link_shared")
+					slog.DebugContext(ctx, "event skipped", "event_type", "link_shared")
 					return
 				}
-				err := h.potalClient.SendRequest(txn.Context(), processedEvent)
+				err := h.potalClient.SendRequest(ctx, processedEvent)
 				if err != nil {
-					h.emitEventMetric(txn.Context(), "potal.event.forward_error", "link_shared")
-					slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "link_shared", "error", err)
+					h.emitEventMetric(ctx, "potal.event.forward_error", "link_shared")
+					slog.ErrorContext(ctx, "failed to forward event", "event_type", "link_shared", "error", err)
 					txn.Status = sentry.SpanStatusInternalError
 					return
 				}
 
-				h.emitEventMetric(txn.Context(), "potal.event.forwarded", "link_shared")
+				h.emitEventMetric(ctx, "potal.event.forwarded", "link_shared")
 				txn.Status = sentry.SpanStatusOK
 			}()
 		default:
@@ -369,68 +356,64 @@ func (h *Handler) SlashHandler(w http.ResponseWriter, r *http.Request, _ httprou
 			viewID = view.ID
 		}
 
-		hub := cloneHubFromContext(ctx)
+		ctx := detachedContext(ctx)
 		go func() {
-			ctx := sentry.SetHubOnContext(context.Background(), hub)
-
 			options := []sentry.SpanOption{
 				sentry.WithOpName("command.handler"),
 				sentry.WithTransactionSource(sentry.SourceTask),
 				sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
 			}
-			txn := sentry.StartTransaction(ctx, "COMMAND /gibtriage", options...)
+			ctx, txn := sentry.StartSpan(ctx, "COMMAND /gibtriage", options...)
 			txn.SetData("event_type", "gibtriage")
 			defer txn.Finish()
 
-			processedEvent := event.ProcessSlashCommand(txn.Context(), s)
+			processedEvent := event.ProcessSlashCommand(ctx, s)
 			if processedEvent == nil {
-				h.emitEventMetric(txn.Context(), "potal.event.skipped", "slash_command")
-				slog.DebugContext(txn.Context(), "event skipped", "event_type", "slash_command")
+				h.emitEventMetric(ctx, "potal.event.skipped", "slash_command")
+				slog.DebugContext(ctx, "event skipped", "event_type", "slash_command")
 				txn.Status = sentry.SpanStatusInternalError
 				return
 			}
 			processedEvent.ViewID = viewID
-			err := h.potalClient.SendRequest(txn.Context(), processedEvent)
+			err := h.potalClient.SendRequest(ctx, processedEvent)
 			if err != nil {
-				h.emitEventMetric(txn.Context(), "potal.event.forward_error", "slash_command")
-				slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "slash_command", "error", err)
+				h.emitEventMetric(ctx, "potal.event.forward_error", "slash_command")
+				slog.ErrorContext(ctx, "failed to forward event", "event_type", "slash_command", "error", err)
 				txn.Status = sentry.SpanStatusInternalError
 				return
 			}
 
-			h.emitEventMetric(txn.Context(), "potal.event.forwarded", "slash_command")
+			h.emitEventMetric(ctx, "potal.event.forwarded", "slash_command")
 			txn.Status = sentry.SpanStatusOK
 		}()
 	case "/gibopinion":
-		hub := cloneHubFromContext(ctx)
+		ctx := detachedContext(ctx)
 		go func() {
-			ctx := sentry.SetHubOnContext(context.Background(), hub)
-
 			options := []sentry.SpanOption{
 				sentry.WithOpName("command.handler"),
 				sentry.WithTransactionSource(sentry.SourceTask),
 				sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
 			}
-			txn := sentry.StartTransaction(ctx, "COMMAND /gibopinion", options...)
+			ctx, txn := sentry.StartSpan(ctx, "COMMAND /gibopinion", options...)
 			txn.SetData("event_type", "gibopinion")
 			defer txn.Finish()
 
-			processedEvent := event.ProcessSlashCommand(txn.Context(), s)
+			processedEvent := event.ProcessSlashCommand(ctx, s)
 			if processedEvent == nil {
-				h.emitEventMetric(txn.Context(), "potal.event.skipped", "slash_command")
-				slog.DebugContext(txn.Context(), "event skipped", "event_type", "slash_command")
+				h.emitEventMetric(ctx, "potal.event.skipped", "slash_command")
+				slog.DebugContext(ctx, "event skipped", "event_type", "slash_command")
 				txn.Status = sentry.SpanStatusInternalError
 				return
 			}
-			err := h.potalClient.SendRequest(txn.Context(), processedEvent)
+			err := h.potalClient.SendRequest(ctx, processedEvent)
 			if err != nil {
-				h.emitEventMetric(txn.Context(), "potal.event.forward_error", "slash_command")
-				slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "slash_command", "error", err)
+				h.emitEventMetric(ctx, "potal.event.forward_error", "slash_command")
+				slog.ErrorContext(ctx, "failed to forward event", "event_type", "slash_command", "error", err)
 				txn.Status = sentry.SpanStatusInternalError
 				return
 			}
 
-			h.emitEventMetric(txn.Context(), "potal.event.forwarded", "slash_command")
+			h.emitEventMetric(ctx, "potal.event.forwarded", "slash_command")
 			txn.Status = sentry.SpanStatusOK
 		}()
 	default:
@@ -474,68 +457,64 @@ func (h *Handler) InteractionsHandler(w http.ResponseWriter, r *http.Request, _ 
 			viewID = view.ID
 		}
 
-		hub := cloneHubFromContext(ctx)
+		ctx := detachedContext(ctx)
 		go func() {
-			ctx := sentry.SetHubOnContext(context.Background(), hub)
-
 			options := []sentry.SpanOption{
 				sentry.WithOpName("interaction.handler"),
 				sentry.WithTransactionSource(sentry.SourceTask),
 				sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
 			}
-			txn := sentry.StartTransaction(ctx, "INTERACTION block", options...)
+			ctx, txn := sentry.StartSpan(ctx, "INTERACTION block", options...)
 			txn.SetData("event_type", "block")
 			defer txn.Finish()
 
-			processedEvent := event.ProcessInteractionCallbackEvent(txn.Context(), payload)
+			processedEvent := event.ProcessInteractionCallbackEvent(ctx, payload)
 			if processedEvent == nil {
-				h.emitEventMetric(txn.Context(), "potal.event.skipped", "interaction_callback")
-				slog.DebugContext(txn.Context(), "event skipped", "event_type", "interaction_callback")
+				h.emitEventMetric(ctx, "potal.event.skipped", "interaction_callback")
+				slog.DebugContext(ctx, "event skipped", "event_type", "interaction_callback")
 				txn.Status = sentry.SpanStatusInternalError
 				return
 			}
 			processedEvent.ViewID = viewID
-			err := h.potalClient.SendRequest(txn.Context(), processedEvent)
+			err := h.potalClient.SendRequest(ctx, processedEvent)
 			if err != nil {
-				h.emitEventMetric(txn.Context(), "potal.event.forward_error", "interaction_callback")
-				slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "interaction_callback", "error", err)
+				h.emitEventMetric(ctx, "potal.event.forward_error", "interaction_callback")
+				slog.ErrorContext(ctx, "failed to forward event", "event_type", "interaction_callback", "error", err)
 				txn.Status = sentry.SpanStatusInternalError
 				return
 			}
 
-			h.emitEventMetric(txn.Context(), "potal.event.forwarded", "interaction_callback")
+			h.emitEventMetric(ctx, "potal.event.forwarded", "interaction_callback")
 			txn.Status = sentry.SpanStatusOK
 		}()
 	case slack.InteractionTypeViewSubmission:
-		hub := cloneHubFromContext(ctx)
+		ctx := detachedContext(ctx)
 		go func() {
-			ctx := sentry.SetHubOnContext(context.Background(), hub)
-
 			options := []sentry.SpanOption{
 				sentry.WithOpName("interaction.handler"),
 				sentry.WithTransactionSource(sentry.SourceTask),
 				sentry.ContinueFromHeaders(transaction.ToSentryTrace(), transaction.ToBaggage()),
 			}
-			txn := sentry.StartTransaction(ctx, "INTERACTION view_submission", options...)
+			ctx, txn := sentry.StartSpan(ctx, "INTERACTION view_submission", options...)
 			txn.SetData("event_type", "view_submission")
 			defer txn.Finish()
 
-			processedEvent := event.ProcessViewSubmissionEvent(txn.Context(), payload)
+			processedEvent := event.ProcessViewSubmissionEvent(ctx, payload)
 			if processedEvent == nil {
-				h.emitEventMetric(txn.Context(), "potal.event.skipped", "view_submission")
-				slog.DebugContext(txn.Context(), "event skipped", "event_type", "view_submission")
+				h.emitEventMetric(ctx, "potal.event.skipped", "view_submission")
+				slog.DebugContext(ctx, "event skipped", "event_type", "view_submission")
 				txn.Status = sentry.SpanStatusInternalError
 				return
 			}
-			err := h.potalClient.SendRequest(txn.Context(), processedEvent)
+			err := h.potalClient.SendRequest(ctx, processedEvent)
 			if err != nil {
-				h.emitEventMetric(txn.Context(), "potal.event.forward_error", "view_submission")
-				slog.ErrorContext(txn.Context(), "failed to forward event", "event_type", "view_submission", "error", err)
+				h.emitEventMetric(ctx, "potal.event.forward_error", "view_submission")
+				slog.ErrorContext(ctx, "failed to forward event", "event_type", "view_submission", "error", err)
 				txn.Status = sentry.SpanStatusInternalError
 				return
 			}
 
-			h.emitEventMetric(txn.Context(), "potal.event.forwarded", "view_submission")
+			h.emitEventMetric(ctx, "potal.event.forwarded", "view_submission")
 			txn.Status = sentry.SpanStatusOK
 		}()
 	default:
