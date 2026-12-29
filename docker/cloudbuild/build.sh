@@ -8,20 +8,20 @@ image="us-central1-docker.pkg.dev/${PROJECT_ID}/${service}/${service}"
 state=/workspace/.cloudbuild
 mkdir -p "$state"
 
-# Each service's inputs include this script, so changes to the build options rebuild the images
+# Each service's inputs include this script and .dockerignore, so changes to them rebuild the images
 case "$service" in
     potal)
-        inputs=(potal docker/potal docker/cloudbuild/build.sh)
+        inputs=(potal docker/potal docker/cloudbuild/build.sh .dockerignore)
         ;;
     shopato)
-        inputs=(shopato docker/shopato docker/cloudbuild/build.sh)
+        inputs=(shopato docker/shopato docker/cloudbuild/build.sh .dockerignore)
         ;;
     backend)
         # Keep in sync with the COPY instructions in docker/backend/Dockerfile
         inputs=(
             bin config resources src templates webroot frontend index.php
             composer.json composer.lock package.json package-lock.json vite.config.js
-            docker/backend docker/cloudbuild/build.sh
+            docker/backend docker/cloudbuild/build.sh .dockerignore
         )
         ;;
     *)
@@ -39,11 +39,11 @@ cache="${image}:buildcache-${epoch}"
 hash=$(
     {
         echo "$epoch"
+        find "${inputs[@]}" -type f -printf '%m %p\n' | LC_ALL=C sort
         find "${inputs[@]}" -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
     } | sha256sum | cut -c1-16
 )
 tag="src-${hash}"
-echo "${image}:${tag}" > "${state}/${service}.image"
 
 args=(
     --builder cloudbuild
@@ -56,6 +56,11 @@ fi
 
 if [[ "${FORCE_BUILD:-false}" != "true" ]] && docker buildx imagetools inspect "${image}:${tag}" > /dev/null 2>&1; then
     echo "${image}:${tag} already exists, skipping build"
+    # The Cloud Run jobs run :latest, which still points to the newer image after a revert
+    docker buildx imagetools create --prefer-index=false \
+        --tag "${image}:${COMMIT_SHA}" \
+        --tag "${image}:latest" \
+        "${image}:${tag}"
 else
     force_args=()
     if [[ "${FORCE_BUILD:-false}" == "true" ]]; then
@@ -67,7 +72,11 @@ else
         --tag "${image}:${tag}" \
         --tag "${image}:${COMMIT_SHA}" \
         --tag "${image}:latest" \
+        --provenance=false \
         --push \
         .
-    touch "${state}/${service}.built"
 fi
+
+# Deploy by digest, as a forced rebuild pushes a new image to the same tag
+digest=$(docker buildx imagetools inspect "${image}:${tag}" --format '{{printf "%s" .Manifest.Digest}}')
+echo "${image}@${digest}" > "${state}/${service}.image"
