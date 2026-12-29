@@ -39,7 +39,7 @@ class UpdateUsersCommand extends Command
 
         $transaction = startTransaction($transactionContext);
 
-        SentrySdk::getCurrentHub()->setSpan($transaction);
+        SentrySdk::getIsolationScope()->setSpan($transaction);
 
         try {
             withMonitor(
@@ -87,7 +87,7 @@ class UpdateUsersCommand extends Command
             'total' => $users->count(),
         ]);
 
-        $transaction = SentrySdk::getCurrentHub()->getSpan();
+        $transaction = SentrySdk::getIsolationScope()->getSpan();
 
         foreach ($users as $user) {
             $spanContext = SpanContext::make()
@@ -95,7 +95,7 @@ class UpdateUsersCommand extends Command
                 ->setDescription('Update user');
             $span = $transaction->startChild($spanContext);
 
-            SentrySdk::getCurrentHub()->setSpan($span);
+            SentrySdk::getIsolationScope()->setSpan($span);
 
             $slackUser = $slackClient->getUser($user->slack_user_id);
 
@@ -150,7 +150,7 @@ class UpdateUsersCommand extends Command
                 usleep(200 * 1000); // 200ms
             }
         }
-        SentrySdk::getCurrentHub()->setSpan($transaction);
+        SentrySdk::getIsolationScope()->setSpan($transaction);
 
         $io->success("\n[DONE]");
     }

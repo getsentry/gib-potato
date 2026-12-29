@@ -132,7 +132,7 @@ class Application extends BaseApplication
             'object-src' => [],
             'plugin-types' => [],
             'worker-src' => ['self' => true, 'blob' => true],
-            'report-uri' => SentrySdk::getCurrentHub()->getClient()->getCspReportUrl(),
+            'report-uri' => SentrySdk::getClient()->getCspReportUrl(),
         ]);
 
         return $csp;

@@ -14,10 +14,10 @@ use Cake\I18n\Date;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\Utility\Security;
 use RuntimeException;
-use Sentry\SentrySdk;
-use Sentry\State\Scope;
+use Sentry\State\IsolationScope;
 use Throwable;
 use function Sentry\captureException;
+use function Sentry\configureIsolationScope;
 
 class GoogleCalendarService
 {
@@ -54,7 +54,7 @@ class GoogleCalendarService
             }
             $user = $this->Users->get($userId);
 
-            SentrySdk::getCurrentHub()->configureScope(function (Scope $scope) use ($user): void {
+            configureIsolationScope(function (IsolationScope $scope) use ($user): void {
                 $scope->setUser(['id' => $user->id, 'username' => $user->slack_name]);
             });
 

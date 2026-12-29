@@ -34,7 +34,7 @@ class SentryHelper extends Helper
      */
     public function initialize(array $config): void
     {
-        $this->span = SentrySdk::getCurrentHub()->getSpan();
+        $this->span = SentrySdk::getIsolationScope()->getSpan();
     }
 
     /**

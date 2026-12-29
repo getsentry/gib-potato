@@ -18,7 +18,7 @@ class Client extends CakeClient
     #[Override]
     protected function _sendRequest(RequestInterface $request, array $options): Response
     {
-        $parentSpan = SentrySdk::getCurrentHub()->getSpan();
+        $parentSpan = SentrySdk::getIsolationScope()->getSpan();
         $span = null;
 
         if ($parentSpan !== null) {
@@ -38,7 +38,7 @@ class Client extends CakeClient
                 'http.fragment' => $request->getUri()->getFragment(),
             ]);
             $span = $parentSpan->startChild($context);
-            SentrySdk::getCurrentHub()->setSpan($span);
+            SentrySdk::getIsolationScope()->setSpan($span);
         }
 
         $response = parent::_sendRequest($request, $options);
@@ -52,7 +52,7 @@ class Client extends CakeClient
                 ->finish();
 
             if ($parentSpan !== null) {
-                SentrySdk::getCurrentHub()->setSpan($parentSpan);
+                SentrySdk::getIsolationScope()->setSpan($parentSpan);
             }
         }
 

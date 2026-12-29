@@ -8,7 +8,7 @@ use Cake\Controller\Controller;
 use Cake\Http\Response;
 use Sentry\SentrySdk;
 use Sentry\Trace;
-use function Sentry\trace_metrics;
+use function Sentry\metrics;
 
 class EventsController extends Controller
 {
@@ -35,35 +35,35 @@ class EventsController extends Controller
         $event = EventFactory::createEvent($this->request->getData());
         $event->process();
 
-        $span = SentrySdk::getCurrentHub()->getSpan();
+        $span = SentrySdk::getIsolationScope()->getSpan();
         if ($span !== null) {
             $span->setData([
                 'gibpotato.potatoes.event_processing_time' => microtime(true) - $startTimestamp,
                 'gibpotato.potatoes.event_size' => mb_strlen(serialize($this->request->getData()), '8bit'),
                 'gibpotato.event_type' => $event->type,
             ]);
-            trace_metrics()->distribution(
+            metrics()->distribution(
                 'gibpotato.potatoes.event_processing_time',
                 (float)microtime(true) - $startTimestamp,
                 [
                     'gibpotato.event_type' => $event->type,
                 ],
             );
-            trace_metrics()->gauge(
+            metrics()->gauge(
                 'gibpotato.potatoes.event_processing_time',
                 (float)microtime(true) - $startTimestamp,
                 [
                     'gibpotato.event_type' => $event->type,
                 ],
             );
-            trace_metrics()->distribution(
+            metrics()->distribution(
                 'gibpotato.potatoes.event_size',
                 (float)mb_strlen(serialize($this->request->getData()), '8bit'),
                 [
                     'gibpotato.event_type' => $event->type,
                 ],
             );
-            trace_metrics()->gauge(
+            metrics()->gauge(
                 'gibpotato.potatoes.event_size',
                 (float)mb_strlen(serialize($this->request->getData()), '8bit'),
                 [

@@ -101,10 +101,8 @@ init([
     'http_client' => AgentClientBuilder::create()->getClient(),
     'traces_sample_rate' => 1.0,
     'profiles_sample_rate' => 1.0,
-    'enable_logs' => true,
     'environment' => env('ENVIRONMENT'),
     'release' => env('RELEASE'),
-    'send_default_pii' => true,
     'in_app_exclude' => [
         ROOT . DS . 'vendor',
     ],

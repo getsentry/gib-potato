@@ -16,8 +16,9 @@ use App\Model\Table\UsersTable;
 use Cake\Chronos\Chronos;
 use Cake\I18n\Date;
 use Cake\ORM\Locator\LocatorAwareTrait;
+use Sentry\State\IsolationScope;
 use function Sentry\captureMessage;
-use function Sentry\withScope;
+use function Sentry\withIsolationScope;
 
 class TriageService
 {
@@ -718,7 +719,7 @@ class TriageService
             $json = $response->getJson();
 
             if ($json['ok'] === false) {
-                withScope(function ($scope) use ($json, $data, $responseUrl): void {
+                withIsolationScope(function (IsolationScope $scope) use ($json, $data, $responseUrl): void {
                     $scope->setContext('Slack API', [
                         'data' => $data,
                         'slack_response' => $json,

@@ -9,7 +9,7 @@ use App\Model\Entity\User;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Sentry\SentrySdk;
 use function Sentry\logger;
-use function Sentry\trace_metrics;
+use function Sentry\metrics;
 
 class AwardService
 {
@@ -63,14 +63,14 @@ class AwardService
         ]);
         $messagesTable->saveOrFail($message);
 
-        $span = SentrySdk::getCurrentHub()->getSpan();
+        $span = SentrySdk::getIsolationScope()->getSpan();
         if ($span !== null) {
             $span->setData([
                 'gibpotato.potatoes.given_out' => $event->amount,
                 'gibpotato.event_type' => $event->type,
             ]);
         }
-        trace_metrics()->count(
+        metrics()->count(
             'gibpotato.potatoes.given_out',
             (float)$event->amount,
             [
