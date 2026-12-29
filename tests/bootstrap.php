@@ -15,8 +15,10 @@ declare(strict_types=1);
  * @license   https://opensource.org/licenses/mit-license.php MIT License
  */
 
+use Cake\Chronos\Chronos;
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
+use Cake\TestSuite\ConnectionHelper;
 use Migrations\TestSuite\Migrator;
 
 /**
@@ -38,10 +40,17 @@ ConnectionManager::setConfig('test', [
     'url' => env('DATABASE_TEST_URL', null),
 ]);
 
+// Fixate now to avoid one-second-leap-issues
+Chronos::setTestNow(Chronos::now());
+
 // Fixate sessionid early on, as php7.2+
 // does not allow the sessionid to be set after stdout
 // has been written to.
 session_id('cli');
+
+// Connection aliasing needs to happen before migrations are run.
+// Otherwise, table objects inside migrations would use the default datasource
+ConnectionHelper::addTestAliases();
 
 // Use migrations to build test database schema.
 //

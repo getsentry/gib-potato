@@ -20,10 +20,8 @@ func (e AppHomeOpenedEvent) isValid() bool {
 }
 
 func ProcessAppHomeOpenedEvent(ctx context.Context, e *slackevents.AppHomeOpenedEvent) *AppHomeOpenedEvent {
-	hub := sentry.GetHubFromContext(ctx)
-	txn := sentry.TransactionFromContext(ctx)
-
-	span := txn.StartChild("event.process", sentry.WithDescription("Process AppHomeOpened Event"))
+	scope := sentry.ScopeFromContext(ctx)
+	_, span := sentry.StartSpan(ctx, "Process AppHomeOpened Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
 	appHomeOpenedEvent := AppHomeOpenedEvent{
@@ -39,8 +37,8 @@ func ProcessAppHomeOpenedEvent(ctx context.Context, e *slackevents.AppHomeOpened
 	}
 	span.Status = sentry.SpanStatusOK
 
-	hub.Scope().SetContext("event", sentry.Context{"data": appHomeOpenedEvent})
-	hub.Scope().SetTag("event_type", appHomeOpened.String())
+	scope.SetContext("event", sentry.Context{"data": appHomeOpenedEvent})
+	scope.SetTag("event_type", appHomeOpened.String())
 
 	return &appHomeOpenedEvent
 }
