@@ -71,6 +71,7 @@ class ShopifyGiftCardService
 
   def handle_user_errors(errors, amount, name)
     log_error("Shopify API returned user errors", errors:, amount:, name:)
+    Sentry.capture_message("Shopify API returned user errors", extra: {errors:, amount:})
     error!(errors.join(", "))
   end
 
@@ -94,6 +95,7 @@ class ShopifyGiftCardService
       error_class: error.class.name,
       amount:,
       name:)
+    Sentry.capture_exception(error)
     error!("Shopify error: #{error.message}")
   end
 
