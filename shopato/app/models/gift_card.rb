@@ -3,6 +3,7 @@ class GiftCard
   include ActiveModel::Attributes
 
   VALID_AMOUNTS = [10, 25, 50].freeze
+  BONUS_AMOUNT = 0.5
 
   attribute :name, :string
   attribute :amount, :integer
@@ -17,15 +18,15 @@ class GiftCard
 
   attr_reader :id
 
+  def value
+    amount + BONUS_AMOUNT
+  end
+
   def save
     return false unless valid?
 
     # In a real application, you might save to a database or external service
     # For now, we'll just return true if validation passes
     true
-  end
-
-  def persisted?
-    false
   end
 end

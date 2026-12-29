@@ -10,20 +10,21 @@ use Cake\Validation\Validator;
 /**
  * Polls Model
  *
- * @property \App\Model\Table\PollOptionsTable&\Cake\ORM\Association\HasMany $PollQptions
+ * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Users
+ * @property \App\Model\Table\PollOptionsTable&\Cake\ORM\Association\HasMany $PollOptions
  * @method \App\Model\Entity\Poll newEmptyEntity()
  * @method \App\Model\Entity\Poll newEntity(array $data, array $options = [])
- * @method \App\Model\Entity\Poll[] newEntities(array $data, array $options = [])
- * @method \App\Model\Entity\Poll get($primaryKey, $options = [])
- * @method \App\Model\Entity\Poll findOrCreate($search, ?callable $callback = null, $options = [])
+ * @method array<\App\Model\Entity\Poll> newEntities(array $data, array $options = [])
+ * @method \App\Model\Entity\Poll get(mixed $primaryKey, array|string $finder = 'all', \Psr\SimpleCache\CacheInterface|string|null $cache = null, \Closure|string|null $cacheKey = null, mixed ...$args)
+ * @method \App\Model\Entity\Poll findOrCreate($search, ?callable $callback = null, array $options = [])
  * @method \App\Model\Entity\Poll patchEntity(\Cake\Datasource\EntityInterface $entity, array $data, array $options = [])
- * @method \App\Model\Entity\Poll[] patchEntities(iterable $entities, array $data, array $options = [])
- * @method \App\Model\Entity\Poll|false save(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\Poll saveOrFail(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\Poll[]|\Cake\Datasource\ResultSetInterface|false saveMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\Poll[]|\Cake\Datasource\ResultSetInterface saveManyOrFail(iterable $entities, $options = [])
- * @method \App\Model\Entity\Poll[]|\Cake\Datasource\ResultSetInterface|false deleteMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\Poll[]|\Cake\Datasource\ResultSetInterface deleteManyOrFail(iterable $entities, $options = [])
+ * @method array<\App\Model\Entity\Poll> patchEntities(iterable $entities, array $data, array $options = [])
+ * @method \App\Model\Entity\Poll|false save(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method \App\Model\Entity\Poll saveOrFail(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method iterable<\App\Model\Entity\Poll>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\Poll>|false saveMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\Poll>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\Poll> saveManyOrFail(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\Poll>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\Poll>|false deleteMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\Poll>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\Poll> deleteManyOrFail(iterable $entities, array $options = [])
  * @mixin \Cake\ORM\Behavior\TimestampBehavior
  */
 class PollsTable extends Table
@@ -31,7 +32,7 @@ class PollsTable extends Table
     /**
      * Initialize method
      *
-     * @param array $config The configuration for the Table.
+     * @param array<string, mixed> $config The configuration for the Table.
      * @return void
      */
     public function initialize(array $config): void

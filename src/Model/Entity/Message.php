@@ -15,7 +15,8 @@ use Cake\ORM\Entity;
  * @property string $type
  * @property \Cake\I18n\DateTime|null $created
  *
- * @property \App\Model\Entity\User $user
+ * @property \App\Model\Entity\User $sent_user
+ * @property \App\Model\Entity\User $received_user
  */
 class Message extends Entity
 {
@@ -32,6 +33,6 @@ class Message extends Entity
         '*' => false,
     ];
 
-    public const TYPE_POTATO = 'potato';
-    public const MAX_AMOUNT = 5;
+    public const string TYPE_POTATO = 'potato';
+    public const int MAX_AMOUNT = 5;
 }

@@ -14,6 +14,7 @@ type SlashCommandEvent struct {
 	Channel   string         `json:"channel"`
 	Text      string         `json:"text"`
 	TriggerID string         `json:"trigger_id,omitempty"`
+	ViewID    string         `json:"view_id,omitempty"`
 }
 
 func (e SlashCommandEvent) isValid() bool {
@@ -21,10 +22,8 @@ func (e SlashCommandEvent) isValid() bool {
 }
 
 func ProcessSlashCommand(ctx context.Context, e slack.SlashCommand) *SlashCommandEvent {
-	hub := sentry.GetHubFromContext(ctx)
-	txn := sentry.TransactionFromContext(ctx)
-
-	span := txn.StartChild("event.process", sentry.WithDescription("Process SlashCommand Event"))
+	scope := sentry.ScopeFromContext(ctx)
+	_, span := sentry.StartSpan(ctx, "Process SlashCommand Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
 	slashCommandEvent := SlashCommandEvent{
@@ -42,8 +41,8 @@ func ProcessSlashCommand(ctx context.Context, e slack.SlashCommand) *SlashComman
 	}
 	span.Status = sentry.SpanStatusOK
 
-	hub.Scope().SetContext("event", sentry.Context{"data": slashCommandEvent})
-	hub.Scope().SetTag("event_type", slashCommand.String())
+	scope.SetContext("event", sentry.Context{"data": slashCommandEvent})
+	scope.SetTag("event_type", slashCommand.String())
 
 	return &slashCommandEvent
 }

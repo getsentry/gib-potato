@@ -14,17 +14,17 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Users
  * @method \App\Model\Entity\PollResponse newEmptyEntity()
  * @method \App\Model\Entity\PollResponse newEntity(array $data, array $options = [])
- * @method \App\Model\Entity\PollResponse[] newEntities(array $data, array $options = [])
- * @method \App\Model\Entity\PollResponse get($primaryKey, $options = [])
- * @method \App\Model\Entity\PollResponse findOrCreate($search, ?callable $callback = null, $options = [])
+ * @method array<\App\Model\Entity\PollResponse> newEntities(array $data, array $options = [])
+ * @method \App\Model\Entity\PollResponse get(mixed $primaryKey, array|string $finder = 'all', \Psr\SimpleCache\CacheInterface|string|null $cache = null, \Closure|string|null $cacheKey = null, mixed ...$args)
+ * @method \App\Model\Entity\PollResponse findOrCreate($search, ?callable $callback = null, array $options = [])
  * @method \App\Model\Entity\PollResponse patchEntity(\Cake\Datasource\EntityInterface $entity, array $data, array $options = [])
- * @method \App\Model\Entity\PollResponse[] patchEntities(iterable $entities, array $data, array $options = [])
- * @method \App\Model\Entity\PollResponse|false save(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\PollResponse saveOrFail(\Cake\Datasource\EntityInterface $entity, $options = [])
- * @method \App\Model\Entity\PollResponse[]|\Cake\Datasource\ResultSetInterface|false saveMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\PollResponse[]|\Cake\Datasource\ResultSetInterface saveManyOrFail(iterable $entities, $options = [])
- * @method \App\Model\Entity\PollResponse[]|\Cake\Datasource\ResultSetInterface|false deleteMany(iterable $entities, $options = [])
- * @method \App\Model\Entity\PollResponse[]|\Cake\Datasource\ResultSetInterface deleteManyOrFail(iterable $entities, $options = [])
+ * @method array<\App\Model\Entity\PollResponse> patchEntities(iterable $entities, array $data, array $options = [])
+ * @method \App\Model\Entity\PollResponse|false save(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method \App\Model\Entity\PollResponse saveOrFail(\Cake\Datasource\EntityInterface $entity, array $options = [])
+ * @method iterable<\App\Model\Entity\PollResponse>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\PollResponse>|false saveMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\PollResponse>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\PollResponse> saveManyOrFail(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\PollResponse>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\PollResponse>|false deleteMany(iterable $entities, array $options = [])
+ * @method iterable<\App\Model\Entity\PollResponse>|\Cake\Datasource\ResultSetInterface<\App\Model\Entity\PollResponse> deleteManyOrFail(iterable $entities, array $options = [])
  * @mixin \Cake\ORM\Behavior\TimestampBehavior
  */
 class PollResponsesTable extends Table
@@ -32,7 +32,7 @@ class PollResponsesTable extends Table
     /**
      * Initialize method
      *
-     * @param array $config The configuration for the Table.
+     * @param array<string, mixed> $config The configuration for the Table.
      * @return void
      */
     public function initialize(array $config): void

@@ -23,13 +23,13 @@
                                 Shop
                             </RouterLink>
                             <RouterLink
-                                to="/collection"
+                                to="/purchases"
                                 class="rounded-md px-3 py-2 text-sm font-medium text-zinc-900"
                                 :class="{
-                                    'bg-zinc-900! text-zinc-50!': $route.path === '/collection',
+                                    'bg-zinc-900! text-zinc-50!': $route.path === '/purchases',
                                 }"
                             >
-                                Collection
+                                Purchases
                             </RouterLink>
                         </div>
                     </div>
@@ -116,11 +116,11 @@
                     Shop
                 </RouterLink>
                 <RouterLink
-                    to="/collection"
+                    to="/purchases"
                     class="block rounded-md px-3 py-2 text-base font-medium text-zinc-900"
-                    :class="{ 'bg-zinc-900! text-zinc-50!': $route.path === '/collection' }"
+                    :class="{ 'bg-zinc-900! text-zinc-50!': $route.path === '/purchases' }"
                 >
-                    Collection
+                    Purchases
                 </RouterLink>
             </div>
             <div class="border-t border-zinc-900 pt-4 pb-3">
@@ -169,29 +169,22 @@
     </nav>
 </template>
 
-<script>
+<script setup>
 import { computed, ref, watch } from 'vue';
 import { useStore } from 'vuex';
-import { useRoute } from 'vue-router';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 
-export default {
-    name: 'Menu',
-    components: { RouterLink },
-    setup() {
-        const store = useStore();
-        const route = useRoute();
-        const menuOpen = ref(false);
+const store = useStore();
+const route = useRoute();
 
-        // Watch for route changes to close the menu
-        watch(route, () => {
-            menuOpen.value = false;
-        });
+const user = computed(() => store.getters.user);
+const menuOpen = ref(false);
 
-        return {
-            user: computed(() => store.getters.user),
-            menuOpen,
-        };
+// Close the menu on route changes
+watch(
+    () => route.fullPath,
+    () => {
+        menuOpen.value = false;
     },
-};
+);
 </script>

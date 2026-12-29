@@ -31,7 +31,7 @@ return static function (RouteBuilder $routes): void {
     $routes->setRouteClass(DashedRoute::class);
 
     // Cross Site Request Forgery (CSRF) Protection Middleware
-    // https://book.cakephp.org/4/en/security/csrf.html#cross-site-request-forgery-csrf-middleware
+    // https://book.cakephp.org/5/en/security/csrf.html#cross-site-request-forgery-csrf-middleware
     $routes->registerMiddleware('csrf', new CsrfProtectionMiddleware());
 
     $webAuthService = new AuthenticationService([
@@ -58,11 +58,13 @@ return static function (RouteBuilder $routes): void {
 
         $builder->connect('/', ['controller' => 'Home', 'action' => 'index']);
         $builder->connect('/shop', ['controller' => 'Home', 'action' => 'index']);
-        $builder->connect('/collection', ['controller' => 'Home', 'action' => 'index']);
+        $builder->connect('/purchases', ['controller' => 'Home', 'action' => 'index']);
         $builder->connect('/profile', ['controller' => 'Home', 'action' => 'index']);
         $builder->connect('/settings', ['controller' => 'Home', 'action' => 'index']);
 
         $builder->connect('/terms', ['controller' => 'Terms', 'action' => 'index']);
+
+        $builder->connect('/google/callback', ['controller' => 'Google', 'action' => 'callback']);
 
         $builder->scope('/api', function (RouteBuilder $builder): void {
             $builder->get('/leaderboard', ['prefix' => 'Api', 'controller' => 'LeaderBoard', 'action' => 'get']);
@@ -80,7 +82,7 @@ return static function (RouteBuilder $routes): void {
             $builder->get('/shop/products', ['prefix' => 'Api', 'controller' => 'Shop', 'action' => 'products']);
             $builder->post('/shop/purchase', ['prefix' => 'Api', 'controller' => 'Shop', 'action' => 'purchase']);
 
-            $builder->get('/collection', ['prefix' => 'Api', 'controller' => 'Collection', 'action' => 'get']);
+            $builder->get('/purchases', ['prefix' => 'Api', 'controller' => 'Purchases', 'action' => 'get']);
         });
     });
 
