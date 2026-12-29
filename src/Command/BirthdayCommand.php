@@ -147,7 +147,8 @@ class BirthdayCommand extends Command
 
                 $channelMessage = 'Happy Birthday <@' . $user->slack_user_id . '>! :tada: :birthday:' . PHP_EOL;
                 $channelMessage .= 'We gib you *' . self::BIRTHDAY_POTATO_AMOUNT
-                    . '* :potato: as a little birthday treat! Have a wonderful day! :sparkles:';
+                    . '* :potato: as a little birthday treat! Have a wonderful day! :sparkles:' . PHP_EOL . PHP_EOL;
+                $channelMessage .= '_Want to be celebrated too? Use `/birthday` to set your birthday._';
 
                 $slackClient->postMessage(
                     channel: $hubChannel,
