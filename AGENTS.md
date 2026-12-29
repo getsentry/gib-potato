@@ -19,7 +19,7 @@ Keep commit messages concise. The body is required and should be objective state
 
 # Updating Dependencies
 
-This repo has five dependency ecosystems. Update all of them together.
+This repo has five dependency ecosystems and a pinned PHP extension. Update all of them together.
 
 ## PHP (root)
 
@@ -66,6 +66,14 @@ bundle update
 ```
 
 To also bump Gemfile version constraints (not just the lockfile), manually update the version strings in `Gemfile` to match the resolved versions in `Gemfile.lock` after running `bundle update`.
+
+## PHP extensions (docker/backend/)
+
+The `sentry/sentry-php-tracer` extension is pinned by `SENTRY_PHP_TRACER_VERSION` in `docker/backend/Dockerfile`. Set it to the latest release on Packagist that supports the PHP version in the Dockerfile:
+
+```sh
+curl -s https://repo.packagist.org/p2/sentry/sentry-php-tracer.json | jq -r '.packages["sentry/sentry-php-tracer"][0] | "\(.version) (PHP \(.require.php))"'
+```
 
 ## Postgres (docker-compose.yml, CI)
 

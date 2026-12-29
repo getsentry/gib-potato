@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM ubuntu:24.04 AS php-local
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -14,10 +15,10 @@ RUN \
     curl -fsSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb && \
     dpkg -i /tmp/debsuryorg-archive-keyring.deb && \
     rm /tmp/debsuryorg-archive-keyring.deb && \
-    echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ noble main" > /etc/apt/sources.list.d/php.list && \
-    apt-get update
+    echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ noble main" > /etc/apt/sources.list.d/php.list
 
 RUN \
+    apt-get update && \
     apt-get install -y --no-install-recommends \
     supervisor \
     apache2 \
@@ -31,23 +32,20 @@ RUN \
     php8.6-zip \
     php8.6-excimer
 
-RUN \
+# Matches the release on Packagist (sentry/sentry-php-tracer)
+ARG SENTRY_PHP_TRACER_VERSION=0.1.2
+
+# The extension is enabled below with phpenmod, for both the CLI and FPM
+RUN --mount=type=bind,from=ghcr.io/php/pie:1-bin,source=/pie,target=/usr/local/bin/pie \
+    apt-get update && \
     apt-get install -y --no-install-recommends \
     php8.6-dev \
-    git \
     autoconf \
     make \
-    gcc \
-    g++ && \
-    git clone --branch main --single-branch https://github.com/getsentry/sentry-php-tracer.git /tmp/sentry-php-tracer && \
-    cd /tmp/sentry-php-tracer && \
-    phpize && \
-    ./configure --enable-sentry && \
-    make -j"$(nproc)" && \
-    make install && \
+    gcc && \
+    pie install --no-cache --skip-enable-extension "sentry/sentry-php-tracer:${SENTRY_PHP_TRACER_VERSION}" && \
     echo "extension=sentry.so" > /etc/php/8.6/mods-available/sentry.ini && \
-    cd / && rm -rf /tmp/sentry-php-tracer && \
-    apt-get purge -y php8.6-dev autoconf make gcc g++ && \
+    apt-get purge -y php8.6-dev autoconf make gcc && \
     apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/*
 
@@ -84,14 +82,17 @@ FROM node:26-bookworm AS js-build
 
 WORKDIR /app
 
-COPY ./frontend frontend
-COPY ./templates templates
 COPY ./package.json package.json
 COPY ./package-lock.json package-lock.json
+
+RUN npm ci
+
+COPY ./frontend frontend
+COPY ./templates templates
 COPY ./vite.config.js vite.config.js
 
-RUN \
-    npm ci && \
+# Uploads source maps to Sentry when the SENTRY_AUTH_TOKEN secret is provided
+RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
     npm run build
 
 FROM php-local AS php-build
