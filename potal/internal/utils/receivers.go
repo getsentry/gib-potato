@@ -11,12 +11,14 @@ var (
 	inlineCodePattern = regexp.MustCompile("`[^`\n]*`")
 )
 
-func getRecievers(text string) []string {
-	// Slack keeps mentions inside code as <@...>, but they are not receivers
+// stripCode removes code blocks and inline code, whose mentions and emoji are quoted, not given
+func stripCode(text string) string {
 	text = codeBlockPattern.ReplaceAllString(text, "")
-	text = inlineCodePattern.ReplaceAllString(text, "")
+	return inlineCodePattern.ReplaceAllString(text, "")
+}
 
-	users := mentionPattern.FindAllString(text, -1)
+func getRecievers(text string) []string {
+	users := mentionPattern.FindAllString(stripCode(text), -1)
 
 	receivers := []string{}
 	unique := map[string]bool{}

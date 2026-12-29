@@ -34,20 +34,17 @@ func (e ReactionAddedEvent) isValid() bool {
 }
 
 func ProcessReactionEvent(ctx context.Context, e *slackevents.ReactionAddedEvent, sc *slack.Client) *ReactionAddedEvent {
-	hub := sentry.GetHubFromContext(ctx)
-	txn := sentry.TransactionFromContext(ctx)
-
-	span := txn.StartChild("event.process", sentry.WithDescription("Process ReactionAdded Event"))
+	scope := sentry.ScopeFromContext(ctx)
+	ctx, span := sentry.StartSpan(ctx, "Process ReactionAdded Event", sentry.WithOpName("event.process"))
 	defer span.Finish()
 
-	userSpan := span.StartChild("http.client")
-	userSpan.Description = "GET https://slack.com/api/users.info"
+	_, userSpan := sentry.StartSpan(ctx, "GET https://slack.com/api/users.info", sentry.WithOpName("http.client"))
 
 	// Get the user for the original message
 	user, err := sc.GetUserInfo(e.User)
 	if err != nil {
 		userSpan.Status = sentry.SpanStatusInternalError
-		hub.CaptureException(err)
+		sentry.CaptureError(ctx, err)
 		slog.ErrorContext(ctx, "failed to get user", "error", err, "user", e.User)
 		return nil
 	} else {
@@ -65,8 +62,7 @@ func ProcessReactionEvent(ctx context.Context, e *slackevents.ReactionAddedEvent
 		return nil
 	}
 
-	conversationsSpan := span.StartChild("http.client")
-	conversationsSpan.Description = "GET https://slack.com/api/conversations.replies"
+	_, conversationsSpan := sentry.StartSpan(ctx, "GET https://slack.com/api/conversations.replies", sentry.WithOpName("http.client"))
 
 	conversationReplies, _, _, err := sc.GetConversationReplies(&slack.GetConversationRepliesParameters{
 		ChannelID: e.Item.Channel,
@@ -76,7 +72,7 @@ func ProcessReactionEvent(ctx context.Context, e *slackevents.ReactionAddedEvent
 	if err != nil {
 		conversationsSpan.Status = sentry.SpanStatusInternalError
 		span.Status = sentry.SpanStatusInternalError
-		hub.CaptureException(err)
+		sentry.CaptureError(ctx, err)
 		slog.ErrorContext(ctx, "failed to get conversation replies", "error", err, "channel", e.Item.Channel)
 		return nil
 	}
@@ -99,8 +95,7 @@ func ProcessReactionEvent(ctx context.Context, e *slackevents.ReactionAddedEvent
 	}
 	threadTimestamp := conversationReplies[0].ThreadTimestamp
 
-	permaLinkSpan := span.StartChild("http.client")
-	permaLinkSpan.Description = "GET https://slack.com/api/chat.getPermalink"
+	_, permaLinkSpan := sentry.StartSpan(ctx, "GET https://slack.com/api/chat.getPermalink", sentry.WithOpName("http.client"))
 
 	// Get the permalink for the original message
 	permalink, err := sc.GetPermalink(&slack.PermalinkParameters{
@@ -109,7 +104,7 @@ func ProcessReactionEvent(ctx context.Context, e *slackevents.ReactionAddedEvent
 	})
 	if err != nil {
 		permaLinkSpan.Status = sentry.SpanStatusInternalError
-		hub.CaptureException(err)
+		sentry.CaptureError(ctx, err)
 		slog.ErrorContext(ctx, "failed to get permalink", "error", err, "channel", e.Item.Channel)
 	} else {
 		permaLinkSpan.Status = sentry.SpanStatusOK
@@ -132,8 +127,8 @@ func ProcessReactionEvent(ctx context.Context, e *slackevents.ReactionAddedEvent
 
 	span.Status = sentry.SpanStatusOK
 
-	hub.Scope().SetContext("event", sentry.Context{"data": reactionEvent})
-	hub.Scope().SetTag("event_type", reactionAdded.String())
+	scope.SetContext("event", sentry.Context{"data": reactionEvent})
+	scope.SetTag("event_type", reactionAdded.String())
 
 	return &reactionEvent
 }
