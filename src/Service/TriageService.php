@@ -387,14 +387,14 @@ class TriageService
             ->indexBy('user_id')
             ->toArray();
 
-        $outOfOffice = [];
+        $daysOutOfOffice = [];
         $unreadable = [];
-        foreach ($members as $member) {
-            $isOutOfOffice = $this->calendarService->isOutOfOffice($member->user, $weekStart);
-            if ($isOutOfOffice === null) {
+        foreach ($members as $userId => $member) {
+            $days = $this->calendarService->getDaysOutOfOffice($member->user, $weekStart);
+            if ($days === null) {
                 $unreadable[] = $member->user;
-            } elseif ($isOutOfOffice) {
-                $outOfOffice[] = $member->user_id;
+            } elseif ($days < 5) {
+                $daysOutOfOffice[$userId] = $days;
             }
         }
 
@@ -407,23 +407,29 @@ class TriageService
                 );
             }
 
+            // The person from last week isn't on triage anymore
+            if ($current === null) {
+                $this->updateTopic($rotation, null);
+            }
+
             return 'I couldn\'t assign anyone to triage in <#' . $rotation->slack_channel_id . '> this week, because '
                 . 'I couldn\'t read the Google Calendar of ' . $this->mentions($unreadable) . '. '
                 . 'I sent them a new link.';
         }
 
-        $candidates = [];
-        foreach ($members as $userId => $member) {
-            if (!in_array($userId, $outOfOffice, true)) {
-                $candidates[$userId] = $member;
+        // Replacing always picks someone else
+        if ($current !== null) {
+            unset($daysOutOfOffice[$current->user_id]);
+            if ($daysOutOfOffice === []) {
+                return 'Nobody else is available for triage in <#' . $rotation->slack_channel_id . '> this week.';
             }
         }
 
-        // Replacing always picks someone else
-        if ($current !== null) {
-            unset($candidates[$current->user_id]);
-            if ($candidates === []) {
-                return 'Nobody else is available for triage in <#' . $rotation->slack_channel_id . '> this week.';
+        // If everyone is out of office, whoever works the most days is on triage
+        $candidates = [];
+        foreach ($daysOutOfOffice as $userId => $days) {
+            if ($days === min($daysOutOfOffice)) {
+                $candidates[$userId] = $members[$userId];
             }
         }
 
@@ -435,8 +441,10 @@ class TriageService
 
         $userId = $this->selectAssignee($this->getCandidateStats($rotation, $candidates, $weekStart));
         if ($userId === null) {
+            $this->updateTopic($rotation, null);
+
             return 'I couldn\'t assign anyone to triage in <#' . $rotation->slack_channel_id . '> this week, '
-                . 'because everyone is out of office.';
+                . 'because everyone is out of office all week.';
         }
 
         $this->saveAssignment($rotation, $members[$userId]->user, $weekStart);

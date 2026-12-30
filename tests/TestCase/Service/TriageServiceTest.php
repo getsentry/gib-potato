@@ -81,6 +81,129 @@ class TriageServiceTest extends TestCase
         }
     }
 
+    public function testAssignWeekEveryoneOutOfOffice(): void
+    {
+        $this->mockSlackClientPostMessage();
+        $this->mockSlackClientGetConversation();
+        $this->mockSlackClientSetTopic();
+        $this->mockOutOfOffice([
+            1 => ['2026-11-02T00:00:00+01:00', '2026-11-07T00:00:00+01:00'],
+            2 => ['2026-11-02T00:00:00-05:00', '2026-11-05T00:00:00-05:00'],
+            // Works on Monday and from Wednesday on
+            3 => ['2026-11-02T17:00:00-08:00', '2026-11-04T09:00:00-08:00'],
+            4 => ['2026-11-05T00:00:00+00:00', '2026-11-09T00:00:00+00:00'],
+        ]);
+
+        $rotation = $this->fetchTable('TriageRotations')->get(1);
+        $weekStart = new Date('2026-11-02');
+        Chronos::setTestNow(new Chronos('2026-11-02 09:00:00', 'Europe/Vienna'));
+
+        $triageService = new TriageService();
+
+        $this->assertNull($triageService->assignWeek($rotation, $weekStart));
+        $this->assertSame('00000000-0000-0000-0000-000000000003', $this->getAssignee($weekStart));
+
+        // Replacing picks whoever works the most days of the others
+        $this->assertNull($triageService->assignWeek($rotation, $weekStart, true));
+        $this->assertSame('00000000-0000-0000-0000-000000000004', $this->getAssignee($weekStart));
+    }
+
+    public function testAssignWeekEveryoneOutOfOfficeAllWeek(): void
+    {
+        $topics = [];
+        $this->mockSlackClientGetConversation('On triage: <@U1111> | Some topic');
+        $this->mockClientPost(
+            'https://slack.com/api/conversations.setTopic',
+            $this->newClientResponse(200, [], json_encode(['ok' => true])),
+            ['match' => function ($request) use (&$topics): bool {
+                parse_str((string)$request->getBody(), $body);
+                $topics[] = $body['topic'];
+
+                return true;
+            }],
+        );
+        $this->mockOutOfOffice([
+            1 => ['2026-11-02T00:00:00+01:00', '2026-11-07T00:00:00+01:00'],
+            2 => ['2026-11-02T00:00:00-05:00', '2026-11-07T00:00:00-05:00'],
+            3 => ['2026-11-02T00:00:00-08:00', '2026-11-07T00:00:00-08:00'],
+            4 => ['2026-11-02T00:00:00+00:00', '2026-11-07T00:00:00+00:00'],
+        ]);
+
+        $rotation = $this->fetchTable('TriageRotations')->get(1);
+        $weekStart = new Date('2026-11-02');
+        Chronos::setTestNow(new Chronos('2026-11-02 09:00:00', 'Europe/Vienna'));
+
+        $triageService = new TriageService();
+
+        $this->assertNotNull($triageService->assignWeek($rotation, $weekStart));
+        $this->assertNull($this->getAssignee($weekStart));
+        $this->assertSame(['Some topic'], $topics);
+    }
+
+    public function testAssignWeekUnreadableCalendar(): void
+    {
+        $topics = [];
+        $this->mockSlackClientPostMessage();
+        $this->mockSlackClientGetConversation('On triage: <@U1111> | Some topic');
+        $this->mockClientPost(
+            'https://slack.com/api/conversations.setTopic',
+            $this->newClientResponse(200, [], json_encode(['ok' => true])),
+            ['match' => function ($request) use (&$topics): bool {
+                parse_str((string)$request->getBody(), $body);
+                $topics[] = $body['topic'];
+
+                return true;
+            }],
+        );
+        $this->fetchTable('GoogleAccounts')->deleteAll([]);
+
+        $rotation = $this->fetchTable('TriageRotations')->get(1);
+
+        $triageService = new TriageService();
+
+        // Someone is on triage this week and stays in the topic
+        $this->assertNotNull($triageService->assignWeek($rotation, new Date('2026-10-26'), true));
+        $this->assertSame([], $topics);
+
+        $this->assertNotNull($triageService->assignWeek($rotation, new Date('2026-11-02')));
+        $this->assertSame(['Some topic'], $topics);
+    }
+
+    protected function mockOutOfOffice(array $events): void
+    {
+        // The access token tells the calendar mock whose calendar is read
+        foreach ($events as $user => [$start, $end]) {
+            $this->mockClientPost(
+                'https://oauth2.googleapis.com/token',
+                $this->newClientResponse(200, [], json_encode(['access_token' => 'access-token-' . $user])),
+                ['match' => function ($request) use ($user): bool {
+                    parse_str((string)$request->getBody(), $body);
+
+                    return $body['refresh_token'] === 'refresh-token-' . $user;
+                }],
+            );
+            $this->mockClientGet(
+                'https://www.googleapis.com/calendar/v3/calendars/primary/events/*',
+                $this->newClientResponse(200, [], json_encode(['items' => [
+                    [
+                        'start' => ['dateTime' => $start],
+                        'end' => ['dateTime' => $end],
+                    ],
+                ]])),
+                ['match' => function ($request) use ($user): bool {
+                    return $request->getHeaderLine('Authorization') === 'Bearer access-token-' . $user;
+                }],
+            );
+        }
+    }
+
+    protected function getAssignee(Date $weekStart): ?string
+    {
+        return $this->fetchTable('TriageAssignments')->find()
+            ->where(['triage_rotation_id' => 1, 'week_start' => $weekStart])
+            ->first()?->user_id;
+    }
+
     public function testAssignYear(): void
     {
         // Four members from the start of the year, one joins in May, one leaves in July, one joins in September

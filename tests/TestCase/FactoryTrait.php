@@ -57,7 +57,7 @@ trait FactoryTrait
         );
     }
 
-    public function mockSlackClientGetConversation(): void
+    public function mockSlackClientGetConversation(string $topic = ''): void
     {
         $this->mockClientGet(
             'https://slack.com/api/conversations.info/*',
@@ -65,7 +65,7 @@ trait FactoryTrait
                 'ok' => true,
                 'channel' => [
                     'topic' => [
-                        'value' => '',
+                        'value' => $topic,
                     ],
                 ],
             ])),
