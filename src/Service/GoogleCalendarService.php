@@ -100,9 +100,9 @@ class GoogleCalendarService
     /**
      * @param \App\Model\Entity\User $user The user.
      * @param \Cake\I18n\Date $weekStart The Monday of the week.
-     * @return bool|null Null if the calendar couldn't be read.
+     * @return int|null The days out of office between Monday and Friday, null if the calendar couldn't be read.
      */
-    public function isOutOfOffice(User $user, Date $weekStart): ?bool
+    public function getDaysOutOfOffice(User $user, Date $weekStart): ?int
     {
         $googleAccount = $this->GoogleAccounts->findByUserId($user->id)->first();
         if ($googleAccount === null) {
@@ -121,7 +121,8 @@ class GoogleCalendarService
             return null;
         }
 
-        // Only a full day out of office between Monday and Friday counts
+        // Only events of at least a full day count, for every day they cover at noon
+        $daysOutOfOffice = [];
         foreach ($events as $event) {
             $eventStart = new Chronos($event['start']['dateTime']);
             if ($eventStart->lessThan($start)) {
@@ -133,12 +134,19 @@ class GoogleCalendarService
                 $eventEnd = $end;
             }
 
-            if ($eventStart->diffInHours($eventEnd) >= 24) {
-                return true;
+            if ($eventStart->diffInHours($eventEnd) < 24) {
+                continue;
+            }
+
+            for ($day = 0; $day < 5; $day++) {
+                $noon = $start->addDays($day)->setTime(12, 0);
+                if ($eventStart->lessThanOrEquals($noon) && $eventEnd->greaterThan($noon)) {
+                    $daysOutOfOffice[$day] = true;
+                }
             }
         }
 
-        return false;
+        return count($daysOutOfOffice);
     }
 
     /**
